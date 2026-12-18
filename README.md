@@ -10,6 +10,7 @@
 | [5 - RAG intermediário](modulo-05-rag-intermediario/README.md) | O mesmo chat, com melhorias medidas | TODOs abertos |
 | [6 - RAG avançado](modulo-06-rag-avancado/README.md) | Pipeline com grafo, imagens e autocrítica, e um agente de busca | TODOs abertos |
 | [7 - Evals](modulo-07-evals/README.md) | Suíte de evals dos módulos 4 a 6, com portão no CI | TODOs abertos |
+| [8 - LangChain](modulo-08-langchain/README.md) | O RAG do módulo 5 refeito com LCEL, com os mesmos números | TODOs abertos |
 
 ## Como estudar
 
