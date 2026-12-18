@@ -11,6 +11,7 @@
 | [6 - RAG avançado](modulo-06-rag-avancado/README.md) | Pipeline com grafo, imagens e autocrítica, e um agente de busca | TODOs abertos |
 | [7 - Evals](modulo-07-evals/README.md) | Suíte de evals dos módulos 4 a 6, com portão no CI | TODOs abertos |
 | [8 - LangChain](modulo-08-langchain/README.md) | O RAG do módulo 5 refeito com LCEL, com os mesmos números | TODOs abertos |
+| [9 - LangGraph](modulo-09-langgraph/README.md) | Agente de pesquisa com aprovação humana antes de agir | TODOs abertos |
 
 ## Como estudar
 

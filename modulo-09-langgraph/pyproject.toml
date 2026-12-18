@@ -1,0 +1,33 @@
+[project]
+name = "agente-pesquisa"
+version = "0.1.0"
+description = "Modulo 9: agente de pesquisa com LangGraph e aprovacao humana"
+requires-python = ">=3.11"
+dependencies = [
+    "langchain>=1.7,<2",  # so pelo create_agent, para comparar
+    "langchain-anthropic>=1.9,<2",
+    "langgraph>=1.3,<2",
+    "langgraph-checkpoint-sqlite>=3.2,<4",
+    "rag",
+]
+
+[project.scripts]
+agente = "agente_pesquisa.cli:main"
+
+# A busca e a do modulo 6 (config MODULO_5). Editable: o que mudar la aparece aqui.
+[tool.uv.sources]
+rag = { path = "../modulo-06-rag-avancado", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agente_pesquisa"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--tb=short"
