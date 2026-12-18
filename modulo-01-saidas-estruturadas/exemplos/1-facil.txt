@@ -1,0 +1,4 @@
+Desenvolvedor Backend Pleno - Nuvem Azul Tecnologia
+
+Buscamos pessoa desenvolvedora com experiência em Python, FastAPI e PostgreSQL.
+Trabalho híbrido em São Paulo. Salário de R$ 9.000 a R$ 12.000 por mês.

@@ -1,0 +1,31 @@
+[project]
+name = "busca"
+version = "0.1.0"
+description = "Modulo 3: busca semantica com embeddings e pgvector"
+requires-python = ">=3.11"
+dependencies = [
+    "fastembed>=0.10,<1",
+    "numpy>=2.3",
+    "openai>=3.70,<4",
+    "pgvector>=0.5,<1",
+    "psycopg[binary]>=3.3,<4",
+]
+
+[project.scripts]
+busca = "busca.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+# So para experimentos/3_outros_bancos.py: uv run --group bancos ...
+bancos = ["chromadb>=1.5,<2", "qdrant-client>=1.20,<2"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/busca"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--tb=short -rs"

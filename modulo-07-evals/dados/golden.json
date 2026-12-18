@@ -1,0 +1,47 @@
+[
+  {"id": "contrato-1", "tipo": "contrato", "pergunta": "Em quantos dias a Farmácias Vida precisa pagar as faturas?", "resposta": "Em até 15 dias depois da emissão da nota fiscal. O atraso gera juros de 1% ao mês.", "evidencias": ["em até 15 dias"], "arquivo": "contrato-2024-017.md"},
+  {"id": "contrato-2", "tipo": "contrato", "pergunta": "Qual a multa por atraso nas entregas do Mercados Boa Praça?", "resposta": "Multa de 2% sobre o valor do frete, por dia de atraso.", "evidencias": ["multa de 2%"], "arquivo": "contrato-2024-022.md"},
+  {"id": "contrato-3", "tipo": "contrato", "pergunta": "Com quanta antecedência a Autopeças Sul precisa avisar para cancelar o contrato?", "resposta": "30 dias de antecedência, com aviso por escrito.", "evidencias": ["aviso de 30 dias"], "arquivo": "contrato-2025-003.md"},
+  {"id": "contrato-4", "tipo": "contrato", "pergunta": "Qual o prazo de entrega para a Farmácias Vida?", "resposta": "Até 24 horas depois da coleta. Feriados nacionais não contam no prazo.", "evidencias": ["em até 24 horas"], "arquivo": "contrato-2024-017.md"},
+  {"id": "contrato-5", "tipo": "contrato", "pergunta": "A Autopeças Sul paga em quanto tempo?", "resposta": "Em até 45 dias depois da emissão da nota fiscal.", "evidencias": ["em até 45 dias"], "arquivo": "contrato-2025-003.md"},
+  {"id": "contrato-6", "tipo": "contrato", "pergunta": "Quanto pagamos se atrasarmos a entrega da Farmácias Vida?", "resposta": "Multa de 5% sobre o valor do frete, por dia de atraso.", "evidencias": ["multa de 5%"], "arquivo": "contrato-2024-017.md"},
+
+  {"id": "secao-1", "tipo": "secao", "pergunta": "Quantas caixas de vidro posso empilhar, e quem libera o palete?", "resposta": "No máximo três caixas por pilha. Só a supervisão do turno libera o palete, assinando a ficha de frágeis.", "evidencias": ["Produtos de vidro", "no máximo três caixas", "supervisão do turno"]},
+  {"id": "secao-2", "tipo": "secao", "pergunta": "Faltou volume na carga e o transportador não quer assinar o termo. E agora?", "resposta": "A carga vai para a área amarela e a nota não é encerrada. Se o transportador se recusa a assinar o termo de falta, duas testemunhas assinam no lugar dele.", "evidencias": ["área amarela", "duas testemunhas"]},
+  {"id": "secao-3", "tipo": "secao", "pergunta": "Quanto tempo posso ficar na câmara fria e quanto preciso descansar?", "resposta": "No máximo 40 minutos por vez, com 20 minutos de descanso fora da câmara depois de cada permanência.", "evidencias": ["40 minutos por vez", "20 minutos"]},
+  {"id": "secao-4", "tipo": "secao", "pergunta": "Quais as regras completas para guardar produtos de vidro?", "resposta": "Ficam sempre na área azul, longe da passagem das empilhadeiras. Cada palete precisa de cantoneiras e filme plástico, a pilha tem no máximo três caixas, e só a supervisão do turno libera a movimentação do palete.", "evidencias": ["área azul", "cantoneiras", "no máximo três caixas"]},
+  {"id": "secao-5", "tipo": "secao", "pergunta": "Depois que falta volume, quanto tempo leva a carta de correção e onde fica a carga?", "resposta": "A equipe fiscal tem 2 dias úteis para emitir a carta de correção. Enquanto isso, a carga fica na área amarela e só volta ao fluxo normal com o número da carta.", "evidencias": ["2 dias úteis", "área amarela"]},
+
+  {"id": "ligacao-1", "tipo": "ligacao", "pergunta": "Quem lidera a equipe responsável pelo sistema que emite o erro RN-5204?", "resposta": "Helena Duarte. O RN-5204 vem do Bússola, que é da equipe Atlas, liderada por ela.", "evidencias": ["Bússola", "Atlas", "Helena Duarte"]},
+  {"id": "ligacao-2", "tipo": "ligacao", "pergunta": "Para qual ramal ligo de madrugada se o Cofre parar?", "resposta": "Ramal 2320, de Lívia Rocha, do plantão noturno da equipe Prisma, que cuida do Cofre.", "evidencias": ["Prisma", "Lívia Rocha", "2320"]},
+  {"id": "ligacao-3", "tipo": "ligacao", "pergunta": "Quem atende o cliente do contrato 2024-022?", "resposta": "Rafael Lima. O contrato 2024-022 é com a Mercados Boa Praça.", "evidencias": ["Mercados Boa Praça", "Rafael Lima"]},
+  {"id": "ligacao-4", "tipo": "ligacao", "pergunta": "Em que cidade fica a equipe que cuida do Portão?", "resposta": "Recife. O Portão é da equipe Sentinela, que fica no escritório de Recife.", "evidencias": ["Sentinela", "Recife"]},
+  {"id": "ligacao-5", "tipo": "ligacao", "pergunta": "RN-6305 travou meu pedido à noite, com quem eu falo?", "resposta": "Com Lívia Rocha, do plantão noturno da equipe Prisma (ramal 2320). O RN-6305 vem do Cofre, que é da Prisma.", "evidencias": ["Cofre", "Prisma", "Lívia Rocha"]},
+  {"id": "ligacao-6", "tipo": "ligacao", "pergunta": "Quais sistemas estão sob a liderança de Helena Duarte?", "resposta": "Bússola e Farol, os dois da equipe Atlas, que ela lidera.", "evidencias": ["Atlas", "Bússola", "Farol"]},
+  {"id": "ligacao-7", "tipo": "ligacao", "pergunta": "Quem é o líder responsável pelo Farol?", "resposta": "Helena Duarte, líder da equipe Atlas, que é a responsável pelo Farol.", "evidencias": ["Atlas", "Helena Duarte"]},
+
+  {"id": "tabela-1", "tipo": "tabela", "pergunta": "Qual o custo por entrega na filial de Recife?", "resposta": "R$ 23,60 por entrega.", "evidencias": ["Custo por entrega", "Recife", "R$ 23,60"], "juntos": true},
+  {"id": "tabela-2", "tipo": "tabela", "pergunta": "Quantos motoristas tem a filial de Goiânia?", "resposta": "66 motoristas.", "evidencias": ["Motoristas", "Goiânia | 14.630"], "juntos": true},
+  {"id": "tabela-3", "tipo": "tabela", "pergunta": "Qual filial tem mais avarias?", "resposta": "Salvador, com 1,6% de avarias.", "evidencias": ["Avarias", "Salvador | 15.240"], "juntos": true},
+  {"id": "tabela-4", "tipo": "tabela", "pergunta": "Qual o percentual de entregas no prazo em Porto Alegre?", "resposta": "91% das entregas no prazo.", "evidencias": ["No prazo", "Porto Alegre | 17.520"], "juntos": true},
+
+  {"id": "imagem-1", "tipo": "imagem", "pergunta": "Em que mês a frota gastou mais diesel?", "resposta": "Em maio, com 388 mil litros.", "evidencias": ["maio 388"]},
+  {"id": "imagem-2", "tipo": "imagem", "pergunta": "Quanto diesel usamos em agosto?", "resposta": "329 mil litros.", "evidencias": ["agosto 329"]},
+  {"id": "imagem-3", "tipo": "imagem", "pergunta": "Quem aprova uma indenização de avaria de R$ 8.000?", "resposta": "Seguros, porque o valor passa de R$ 5.000. Antes, a Qualidade analisa as fotos.", "evidencias": ["Seguros aprova valores acima de R$ 5.000"]},
+  {"id": "imagem-4", "tipo": "imagem", "pergunta": "Uma avaria de R$ 2.000 precisa passar por Seguros?", "resposta": "Não. Até R$ 5.000 a Qualidade aprova sozinha e o pedido vai direto para o Financeiro.", "evidencias": ["a Qualidade aprova sozinha"]},
+
+  {"id": "simples-1", "tipo": "simples", "pergunta": "O que significa o erro RN-4107?", "resposta": "Dispositivo externo recusado: pen drives e HDs só funcionam com liberação do time de segurança.", "evidencias": ["RN-4107"]},
+  {"id": "simples-2", "tipo": "simples", "pergunta": "Posso levar minha esposa na viagem?", "resposta": "Pode, desde que você pague todos os custos dela. A empresa não reserva nem adianta valores para acompanhantes.", "evidencias": ["levar acompanhante"]},
+  {"id": "simples-3", "tipo": "simples", "pergunta": "A empresa ajuda a pagar creche?", "resposta": "Sim. O auxílio-creche é de R$ 650 por mês para cada filho de até 6 anos.", "evidencias": ["R$ 650 por mês"]},
+  {"id": "simples-4", "tipo": "simples", "pergunta": "Apaguei um arquivo sem querer, tem volta?", "resposta": "Tem, se for do repositório: arquivos apagados podem ser recuperados por 60 dias. Depois disso, a perda é definitiva.", "evidencias": ["recuperados por 60 dias"]},
+  {"id": "simples-5", "tipo": "simples", "pergunta": "Qual o valor máximo da diária de hotel em São Paulo?", "resposta": "R$ 480 por noite.", "evidencias": ["até R$ 480 por noite"]},
+  {"id": "simples-6", "tipo": "simples", "pergunta": "Roubaram meu notebook, e agora?", "resposta": "Avise o time de segurança em até 2 horas, para os dados serem apagados remotamente, e registre o boletim de ocorrência em até 24 horas.", "evidencias": ["em até 2 horas"]},
+
+  {"id": "sem-1", "tipo": "sem_resposta", "pergunta": "Como faço lasanha à bolonhesa?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []},
+  {"id": "sem-2", "tipo": "sem_resposta", "pergunta": "A empresa oferece previdência privada?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []},
+  {"id": "sem-3", "tipo": "sem_resposta", "pergunta": "Posso ir trabalhar de bermuda?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []},
+  {"id": "sem-4", "tipo": "sem_resposta", "pergunta": "Qual é o salário da Helena Duarte?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []},
+  {"id": "sem-5", "tipo": "sem_resposta", "pergunta": "Qual a multa do contrato com a Padaria Digital?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []},
+  {"id": "sem-6", "tipo": "sem_resposta", "pergunta": "Quantas entregas a filial de Manaus fez?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []},
+  {"id": "sem-7", "tipo": "sem_resposta", "pergunta": "Tem seguro de vida para os funcionários?", "resposta": "Não encontrei essa informação nos documentos.", "evidencias": []}
+]

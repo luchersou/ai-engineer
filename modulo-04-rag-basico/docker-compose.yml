@@ -1,0 +1,22 @@
+name: ai-lab-modulo-04
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.3-pg18
+    environment:
+      # Senha de brinquedo: aceitavel so porque a porta abaixo nao sai da sua maquina.
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: lab
+    ports:
+      - "127.0.0.1:5434:5432" # o modulo 3 usa a 5433; assim os dois podem ficar ligados
+    volumes:
+      - dados:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  dados:

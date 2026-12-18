@@ -1,0 +1,3 @@
+galera, alguém conhece um dev node bom?? tô montando um time aqui, é remoto,
+nest + mongo + um pouquinho de k8s. dá pra pagar uns 7k, talvez 8 e meio se a pessoa
+for muito boa. chama no pv

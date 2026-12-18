@@ -1,0 +1,30 @@
+# AI Engineer Lab
+
+| Módulo | Entregável | Estado |
+|---|---|---|
+| [0 - Fundamentos de LLM](modulo-00-fundamentos/README.md) | CLI que compara provedores | TODOs abertos |
+| [1 - Saídas estruturadas](modulo-01-saidas-estruturadas/README.md) | Texto livre para JSON validado | TODOs abertos |
+| [2 - Tool calling](modulo-02-tool-calling/README.md) | Agente sem framework, com 3 tools | TODOs abertos |
+| [3 - Embeddings e bancos vetoriais](modulo-03-embeddings/README.md) | Busca semântica com pgvector | TODOs abertos |
+| [4 - RAG básico](modulo-04-rag-basico/README.md) | Chat com documentos, com citação de fontes | TODOs abertos |
+| [5 - RAG intermediário](modulo-05-rag-intermediario/README.md) | O mesmo chat, com melhorias medidas | TODOs abertos |
+| [6 - RAG avançado](modulo-06-rag-avancado/README.md) | Pipeline com grafo, imagens e autocrítica, e um agente de busca | TODOs abertos |
+| [7 - Evals](modulo-07-evals/README.md) | Suíte de evals dos módulos 4 a 6, com portão no CI | TODOs abertos |
+
+## Como estudar
+
+1. Leia o README do módulo e rode o que já funciona.
+2. Rode `uv run pytest`. Os testes vermelhos são os TODOs.
+3. Resolva um TODO por vez, na ordem, até ficar verde.
+4. Só então rode contra a API de verdade e faça os experimentos do README.
+
+Os testes usam clientes falsos, então não precisam de chave nem gastam dinheiro.
+Do módulo 3 em diante, alguns precisam do Docker ligado; sem ele, são pulados com um aviso.
+
+## Credenciais
+
+Anthropic: `ant auth login` (login pelo navegador, o SDK encontra sozinho) ou `ANTHROPIC_API_KEY`.
+OpenAI e Gemini: só por chave.
+
+Para usar chaves, copie `.env.example` para `.env`, preencha e rode com `uv run --env-file ../.env ...`.
+Deixe só as linhas que for usar: uma variável vazia pode esconder o login do `ant`.

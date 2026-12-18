@@ -1,0 +1,10 @@
+{
+  "manual-viagens.pdf": {"area": "viagens", "vigente": true},
+  "manual-viagens-2023.md": {"area": "viagens", "vigente": false},
+  "beneficios.html": {"area": "rh", "vigente": true},
+  "beneficios-2023.md": {"area": "rh", "vigente": false},
+  "seguranca.md": {"area": "ti", "vigente": true},
+  "codigos-de-erro.md": {"area": "ti", "vigente": true},
+  "ti-suporte.md": {"area": "ti", "vigente": true},
+  "operacao-entregas.md": {"area": "operacao", "vigente": true}
+}

@@ -1,0 +1,67 @@
+# Modulo 7: evals no CI.
+#
+# busca:     a cada push que mexe no RAG. Sem chave, deterministica, barata. Reprova se piorar.
+# respostas: so quando voce pede (aba Actions > evals > Run workflow). Gasta API e varia
+#            de uma rodada para outra, entao informa em vez de reprovar.
+name: evals
+
+on:
+  push:
+    paths: ["modulo-06-rag-avancado/**", "modulo-07-evals/**", ".github/workflows/evals.yml"]
+  pull_request:
+    paths: ["modulo-06-rag-avancado/**", "modulo-07-evals/**", ".github/workflows/evals.yml"]
+  workflow_dispatch:
+    inputs:
+      config:
+        description: "Configuracao para gerar e julgar"
+        default: modulo5
+        type: choice
+        options: [modulo4, modulo5, avancado]
+
+jobs:
+  busca:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modulo-07-evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # Os modelos locais (~1 GB) baixam uma vez e ficam no cache entre execucoes.
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: modelos-${{ hashFiles('modulo-06-rag-avancado/src/rag/base.py') }}
+      - run: uv sync --locked
+      - run: uv run pytest tests/test_0_pronto.py
+      - run: uv run evals ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: busca
+          path: modulo-07-evals/resultados/
+
+  respostas:
+    if: github.event_name == 'workflow_dispatch'
+    needs: busca
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modulo-07-evals
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      RAG_MODELO: claude-haiku-5-5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: modelos-${{ hashFiles('modulo-06-rag-avancado/src/rag/base.py') }}
+      - run: uv sync --locked
+      - run: uv run evals gerar --config ${{ inputs.config }} --por-tipo 1
+      - run: uv run evals julgar --config ${{ inputs.config }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: respostas-${{ inputs.config }}
+          path: modulo-07-evals/resultados/

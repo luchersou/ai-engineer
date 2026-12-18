@@ -1,0 +1,5 @@
+VAGA: Engenheiro(a) de Dados Sênior
+Empresa: Rota Norte Logística
+
+Faixa salarial: mínimo de R$ 18.000, máximo de R$ 15.000.
+Spark, Airflow e AWS. 100% remoto (obrigatório ir ao escritório 3x por semana).

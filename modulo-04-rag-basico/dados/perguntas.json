@@ -1,0 +1,20 @@
+[
+  {"pergunta": "Quanto posso gastar por dia com comida em uma viagem nacional?", "trecho": "R$ 130 por dia"},
+  {"pergunta": "Qual o valor máximo da diária de hotel em São Paulo?", "trecho": "até R$ 480 por noite"},
+  {"pergunta": "Em quanto tempo preciso mandar as notas fiscais depois de voltar?", "trecho": "em até 20 dias corridos"},
+  {"pergunta": "Posso viajar de classe executiva?", "trecho": "classe executiva"},
+  {"pergunta": "Quanto a empresa paga por quilômetro se eu usar meu próprio carro?", "trecho": "R$ 1,15 por quilômetro"},
+  {"pergunta": "Posso levar acompanhante na viagem?", "trecho": "acompanhante"},
+  {"pergunta": "Quem aprova uma viagem internacional?", "trecho": "diretoria"},
+  {"pergunta": "O que fazer se meu voo for cancelado?", "trecho": "plantão da agência"},
+  {"pergunta": "Bebida alcoólica é reembolsada?", "trecho": "Bebidas alcoólicas"},
+  {"pergunta": "De quantos em quantos dias preciso trocar a senha?", "trecho": "expiram a cada 180 dias"},
+  {"pergunta": "O que significa o erro RN-4107?", "trecho": "RN-4107"},
+  {"pergunta": "Roubaram meu notebook, e agora?", "trecho": "em até 2 horas"},
+  {"pergunta": "Posso usar SMS como segundo fator?", "trecho": "SMS não são aceitos"},
+  {"pergunta": "Por quanto tempo guardamos os registros de entregas?", "trecho": "por 5 anos"},
+  {"pergunta": "Meu filho vai nascer, quantos dias de licença o pai tem?", "trecho": "licença-paternidade é de 30 dias"},
+  {"pergunta": "A empresa ajuda a pagar creche?", "trecho": "R$ 650 por mês"},
+  {"pergunta": "Quanto tenho por ano para fazer cursos?", "trecho": "R$ 3.000 por ano"},
+  {"pergunta": "Ganho folga no aniversário?", "trecho": "No mês do aniversário"}
+]
