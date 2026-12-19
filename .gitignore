@@ -6,3 +6,4 @@ node_modules/
 dist/
 .cache/
 modulo-09-langgraph/estado/
+modulo-11-memoria/estado/

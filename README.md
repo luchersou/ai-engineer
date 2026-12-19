@@ -13,6 +13,7 @@
 | [8 - LangChain](modulo-08-langchain/README.md) | O RAG do módulo 5 refeito com LCEL, com os mesmos números | TODOs abertos |
 | [9 - LangGraph](modulo-09-langgraph/README.md) | Agente de pesquisa com aprovação humana antes de agir | TODOs abertos |
 | [10 - MCP](modulo-10-mcp/README.md) | Servidor MCP com o RAG, dois clientes e o agente usando o servidor | TODOs abertos |
+| [11 - Memória e contexto](modulo-11-memoria/README.md) | Chatbot que lembra da pessoa entre sessões, com contexto montado para o cache | TODOs abertos |
 
 ## Como estudar
 
