@@ -1,0 +1,39 @@
+[project]
+name = "rota-norte-mcp-py"
+version = "0.1.0"
+description = "Modulo 10, lado Python: a ponte HTTP para o RAG e o agente que usa o servidor MCP"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+    "langchain>=1.7,<2",  # create_agent + HumanInTheLoopMiddleware
+    "langchain-anthropic>=1.9,<2",
+    "langchain-mcp-adapters>=0.2",
+    "agente-pesquisa",  # as acoes (chamados, mensagens) do modulo 9
+    "rag",  # a busca do modulo 6
+]
+
+[project.scripts]
+ponte = "ponte.app:main"
+agente-mcp = "agente_mcp.cli:main"
+
+# Editable: o que mudar nos modulos 6 e 9 aparece aqui.
+[tool.uv.sources]
+rag = { path = "../../modulo-06-rag-avancado", editable = true }
+agente-pesquisa = { path = "../../modulo-09-langgraph", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1", "httpx>=0.28"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ponte", "src/agente_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--tb=short"
+asyncio_mode = "auto"  # testes `async def` rodam sem decorador
+asyncio_default_fixture_loop_scope = "function"

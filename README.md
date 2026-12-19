@@ -12,6 +12,7 @@
 | [7 - Evals](modulo-07-evals/README.md) | Suíte de evals dos módulos 4 a 6, com portão no CI | TODOs abertos |
 | [8 - LangChain](modulo-08-langchain/README.md) | O RAG do módulo 5 refeito com LCEL, com os mesmos números | TODOs abertos |
 | [9 - LangGraph](modulo-09-langgraph/README.md) | Agente de pesquisa com aprovação humana antes de agir | TODOs abertos |
+| [10 - MCP](modulo-10-mcp/README.md) | Servidor MCP com o RAG, dois clientes e o agente usando o servidor | TODOs abertos |
 
 ## Como estudar
 
@@ -22,6 +23,7 @@
 
 Os testes usam clientes falsos, então não precisam de chave nem gastam dinheiro.
 Do módulo 3 em diante, alguns precisam do Docker ligado; sem ele, são pulados com um aviso.
+O módulo 10 tem uma parte em TypeScript: lá os testes são `npm test`, dentro de `ts/` (Node 24 ou mais novo).
 
 ## Credenciais
 
