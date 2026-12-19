@@ -1,0 +1,9 @@
+# O contexto e o repo inteiro: sem isto, o Docker mandaria .venv, node_modules e os modelos
+# (centenas de MB) para o build a cada vez.
+**/.venv
+**/node_modules
+**/__pycache__
+**/estado
+.cache
+.git
+.env

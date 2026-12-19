@@ -1,0 +1,36 @@
+[project]
+name = "rag-producao"
+version = "0.1.0"
+description = "Modulo 12: o RAG como API, com streaming, metricas, traces, cache semantico, rate limit e fallback"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.21,<3",
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+    "httpx>=0.28",
+    "prometheus-client>=0.22",
+    "opentelemetry-sdk>=1.38",
+    "opentelemetry-exporter-otlp-proto-http>=1.38",
+    "opentelemetry-instrumentation-fastapi>=0.59b0",
+    "rag",  # a busca do modulo 6 (config MODULO_5)
+]
+
+[project.scripts]
+api = "producao.api:main"
+
+[tool.uv.sources]
+rag = { path = "../modulo-06-rag-avancado", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/producao"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--tb=short"

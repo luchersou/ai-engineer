@@ -1,0 +1,61 @@
+# A stack de "producao local": API + Prometheus + Grafana + Jaeger (e Ollama, se quiser).
+#   docker compose up --build                     sobe tudo, com provedores de mentira (eco)
+#   PROVEDORES=anthropic:claude-opus-5-5,eco:eco docker compose up --build    com o Claude de verdade
+#   docker compose --profile ollama up --build    tambem sobe o Ollama
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: modulo-12-producao/Dockerfile
+    ports: ["8000:8000"]
+    environment:
+      # eco:instavel falha 30% das vezes de proposito: o fallback para eco:eco aparece no painel.
+      PROVEDORES: ${PROVEDORES:-eco:instavel,eco:eco}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_URL: http://ollama:11434
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      CACHE_LIMIAR: ${CACHE_LIMIAR:-0.95}
+      LIMITE_RAJADA: ${LIMITE_RAJADA:-5}
+      LIMITE_POR_SEGUNDO: ${LIMITE_POR_SEGUNDO:-0.5}
+    volumes:
+      - ../.cache:/app/.cache  # os mesmos modelos que os modulos 3-6 ja baixaram
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/saude')"]
+      interval: 10s
+      start_period: 60s
+    depends_on: [jaeger]
+
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    ports: ["9090:9090"]
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports: ["3000:3000"]
+    environment:
+      # So para estudo, em localhost: entra sem login, como admin.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/rag.json
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus, jaeger]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.12.0
+    ports:
+      - "16686:16686"  # interface web
+      - "4318:4318"    # OTLP por HTTP (por onde os spans chegam)
+
+  ollama:
+    image: ollama/ollama:0.13.0
+    profiles: [ollama]
+    ports: ["11434:11434"]
+    volumes: [ollama:/root/.ollama]
+
+volumes:
+  ollama:

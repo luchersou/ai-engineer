@@ -1,0 +1,7 @@
+# O Prometheus PUXA as metricas: a cada 5s faz GET http://api:8000/metrics e guarda o que vier.
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: rag
+    static_configs:
+      - targets: ["api:8000"]
