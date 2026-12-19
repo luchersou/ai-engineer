@@ -16,6 +16,7 @@
 | [11 - Memória e contexto](modulo-11-memoria/README.md) | Chatbot que lembra da pessoa entre sessões, com contexto montado para o cache | TODOs abertos |
 | [12 - Observabilidade e produção](modulo-12-producao/README.md) | O RAG em produção local: API com streaming, fallback, cache semântico, rate limit, métricas no Grafana e traces no Jaeger | TODOs abertos |
 | [13 - Segurança e guardrails](modulo-13-seguranca/README.md) | Red team com 9 ataques (injeção direta e indireta, vazamento, exfiltração) contra o RAG com ferramentas, e 5 camadas de defesa | TODOs abertos |
+| [14 - Deploy na AWS](modulo-14-aws/README.md) | O RAG em Lambda + Bedrock + S3, com infraestrutura em CDK testada sem conta na AWS e deploy opcional | TODOs abertos |
 
 ## Como estudar
 

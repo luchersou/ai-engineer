@@ -7,3 +7,8 @@ dist/
 .cache/
 modulo-09-langgraph/estado/
 modulo-11-memoria/estado/
+
+# Modulo 14: gerados (template do CDK, pacote da Lambda, indices)
+modulo-14-aws/cdk.out/
+modulo-14-aws/dist/
+modulo-14-aws/estado/
