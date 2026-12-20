@@ -12,3 +12,6 @@ modulo-11-memoria/estado/
 modulo-14-aws/cdk.out/
 modulo-14-aws/dist/
 modulo-14-aws/estado/
+
+# Modulo 15: modelos treinados e resultados
+modulo-15-fine-tuning/estado/
