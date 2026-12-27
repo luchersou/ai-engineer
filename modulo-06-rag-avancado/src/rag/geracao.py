@@ -1,4 +1,4 @@
-"""Gerar, criticar e citar. PRONTO (o laco de autocritica e o TODO 4, em corretivo.py)."""
+"""Gerar, criticar e citar. O laco de autocritica fica em corretivo.py."""
 
 import json
 import re

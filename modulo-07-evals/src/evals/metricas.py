@@ -5,6 +5,8 @@ As de resposta (precisao de contexto com o juiz, fidelidade, relevancia) recebem
 prontos, para que a conta possa ser testada sem modelo.
 """
 
+import math
+
 import numpy as np
 
 from .golden import Caso
@@ -15,7 +17,7 @@ def _limpar(texto: str) -> str:
 
 
 def evidencias_achadas(caso: Caso, trechos: list) -> list[set[str]]:
-    """PRONTO. Para cada trecho, na ordem da busca, quais evidencias do caso ele contem.
+    """Para cada trecho, na ordem da busca, quais evidencias do caso ele contem.
 
     E a ponte entre o golden (texto) e as metricas (conjuntos). Exemplo, para evidencias
     {"Atlas", "Helena"}: [set(), {"Atlas"}, {"Atlas", "Helena"}, set()].
@@ -36,84 +38,101 @@ def evidencias_achadas(caso: Caso, trechos: list) -> list[set[str]]:
 # --- Busca --------------------------------------------------------------------------------
 
 def recall_em_k(achadas: list[set[str]], total: int, k: int) -> float:
-    """TODO 1a: que fracao das evidencias aparece nos k primeiros trechos?
+    """Que fracao das evidencias aparece nos k primeiros trechos?
 
-      - Junte as evidencias dos k primeiros (a mesma pode aparecer em dois trechos: conta uma vez).
-      - Divida pelo total de evidencias do caso.
-      - Exemplo: total 3, k=2, achadas [{"a"}, {"a", "b"}, {"c"}] -> 2/3.
-
+    Exemplo: total 3, k=2, achadas [{"a"}, {"a", "b"}, {"c"}] -> 2/3.
     Responde "o modelo VAI ver o que precisa?". Nao liga para a ordem.
     """
-    raise NotImplementedError("TODO 1: recall_em_k")
+    # Uniao de conjuntos: a mesma evidencia em dois trechos conta uma vez so.
+    vistas = set().union(*achadas[:k])
+    return len(vistas) / total
 
 
 def rank_reciproco(relevantes: list[bool]) -> float:
-    """TODO 1b: 1 / posicao do primeiro trecho relevante (a primeira posicao e 1). Nenhum: 0.
-
-      - [False, True, True] -> 0.5      - [True] -> 1.0      - [False, False] -> 0.0
+    """1 / posicao do primeiro trecho relevante (a primeira posicao e 1). Nenhum: 0.
 
     A media disto em todas as perguntas e o MRR. Responde "quao cedo vem o primeiro acerto?".
     Bom quando uma fonte basta; cego para a segunda, a terceira...
     """
-    raise NotImplementedError("TODO 1: rank_reciproco")
+    for posicao, relevante in enumerate(relevantes, start=1):
+        if relevante:
+            return 1 / posicao
+    return 0.0
 
 
 def ndcg_em_k(relevantes: list[bool], k: int) -> float:
-    """TODO 2: nDCG@k com relevancia binaria.
+    """nDCG@k com relevancia binaria: a nota da ordem atual dividida pela da ordem ideal.
 
-      1. DCG: some 1 / log2(posicao + 1) para cada relevante nos k primeiros (posicao comeca em 1).
-         Na posicao 1 vale 1; na 2, 0,63; na 3, 0,5. Cair na lista custa cada vez menos.
-      2. IDCG: o DCG da mesma lista na ordem ideal (todos os relevantes primeiro).
-      3. Devolva DCG / IDCG. Sem nenhum relevante: 0.0.
-
-      - [True, False] -> 1.0      - [False, True] -> 0.63      - [False, True, True] -> ~0.69
+    Cada relevante vale 1 / log2(posicao + 1): 1 na 1a posicao; 0,63 na 2a; 0,5 na 3a.
+    Cair na lista custa cada vez menos.
 
     Aqui o ideal e a lista que a busca devolveu, reordenada. Nao sabemos quantos trechos
     relevantes existem no corpus inteiro, entao esta nota mede so a ORDEM. Quem mede se
     faltou algo e o recall.
     """
-    raise NotImplementedError("TODO 2: ndcg_em_k")
+    def dcg(lista: list[bool]) -> float:
+        return sum(1 / math.log2(posicao + 1) for posicao, r in enumerate(lista[:k], start=1) if r)
+
+    ideal = dcg(sorted(relevantes, reverse=True))  # True antes de False
+    return dcg(relevantes) / ideal if ideal else 0.0
 
 
 # --- Resposta (RAGAS) ---------------------------------------------------------------------
 
 def precisao_de_contexto(uteis: list[bool]) -> float:
-    """TODO 3: a "context precision" do RAGAS.
-
-      - Para cada posicao k em que uteis[k] e True, calcule a precisao@k:
-        quantos uteis ate ali / k.
-      - Devolva a media dessas precisoes. Nenhum util: 0.0.
+    """A "context precision" do RAGAS: a media da precisao@k nas posicoes com trecho util.
 
       - [True, False, True] -> (1/1 + 2/3) / 2 = 0.83
-      - [False, True]       -> (1/2) / 1 = 0.5
       - [True, True, False] -> 1.0      (lixo no fim nao pesa)
 
     Pune lixo ANTES do que importa. O modelo le tudo, mas o que vem primeiro pesa mais e
     o resto custa tokens.
     """
-    raise NotImplementedError("TODO 3: precisao_de_contexto")
+    precisoes = []
+    for k, util in enumerate(uteis, start=1):
+        if util:
+            precisoes.append((len(precisoes) + 1) / k)  # uteis ate aqui / posicao
+    return sum(precisoes) / len(precisoes) if precisoes else 0.0
 
 
 # --- Ajudantes ----------------------------------------------------------------------------
 
 def media(valores) -> float | None:
-    """PRONTO. Media que ignora None (metrica que nao se aplica ao caso)."""
+    """Media que ignora None (metrica que nao se aplica ao caso)."""
     validos = [v for v in valores if v is not None]
     return sum(validos) / len(validos) if validos else None
 
 
 def similaridade_media(pergunta: np.ndarray, geradas: np.ndarray) -> float:
-    """PRONTO. Para a relevancia da resposta: vetores ja normalizados, entao o produto
+    """Para a relevancia da resposta: vetores ja normalizados, entao o produto
     escalar e o cosseno (modulo 3)."""
     return float(np.mean(geradas @ pergunta))
 
 
 def concordancia(humano: list[bool], juiz: list[bool]) -> dict:
-    """PRONTO. Quanto o juiz concorda com uma pessoa. O erro que mais importa e o juiz
+    """Quanto o juiz concorda com uma pessoa. O erro que mais importa e o juiz
     aprovar o que a pessoa reprovou: e assim que uma regressao passa despercebida."""
     pares = list(zip(humano, juiz, strict=True))
     return {
         "acuracia": sum(h == j for h, j in pares) / len(pares),
+        "kappa": kappa_de_cohen(humano, juiz),
         "aprovou_errada": sum(j and not h for h, j in pares),
         "reprovou_certa": sum(h and not j for h, j in pares),
     }
+
+
+def kappa_de_cohen(humano: list[bool], juiz: list[bool]) -> float | None:
+    """Concordancia descontando o acaso: 1 = total, 0 = a de quem chuta, negativo = pior.
+
+    Por que nao basta a acuracia: se 9 de 10 respostas sao corretas, um juiz que aprova TUDO
+    acerta 90% sem ler nada. O kappa dele e 0.
+    """
+    pares = list(zip(humano, juiz, strict=True))
+    n = len(pares)
+    observada = sum(h == j for h, j in pares) / n
+    p_humano, p_juiz = sum(humano) / n, sum(juiz) / n
+    # Chance de os dois dizerem "certa" por acaso, mais a de os dois dizerem "errada".
+    acaso = p_humano * p_juiz + (1 - p_humano) * (1 - p_juiz)
+    if acaso == 1:
+        return None  # os dois deram sempre o mesmo rotulo: nao ha variacao para medir
+    return (observada - acaso) / (1 - acaso)

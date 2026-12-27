@@ -1,4 +1,4 @@
-"""Citacoes com o recurso nativo da API, PRONTO, para comparar com o seu [1][2].
+"""Citacoes com o recurso nativo da API, para comparar com o [1][2] de geracao.py.
 
 Em vez de pedir numeros no prompt, mandamos cada trecho como um bloco `document` com
 citations ligado. A API devolve, junto de cada frase, o texto exato em que ela se apoia.

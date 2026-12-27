@@ -1,4 +1,4 @@
-"""O funil do modulo 5, montado com pecas do LangChain. PRONTO.
+"""O funil do modulo 5, montado com pecas do LangChain.
 
 Compare com modulo-05-rag-intermediario/src/rag/buscador.py: a mesma Config, as mesmas
 etapas. A diferenca e que cada etapa e um Runnable, e o funil inteiro tambem: recebe a

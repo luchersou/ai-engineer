@@ -1,4 +1,4 @@
-"""Etapa 1, ingestao: arquivo vira texto. PRONTO.
+"""Etapa 1, ingestao: arquivo vira texto.
 
 O resto do pipeline nunca sera melhor que o texto que sai daqui. Quando um RAG vai mal,
 comece imprimindo o resultado do leitor: `uv run rag ler documentos`.

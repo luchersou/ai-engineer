@@ -3,7 +3,7 @@
     uv run python experimentos/cache.py                       # Haiku 5.5, o mais barato
     uv run python experimentos/cache.py claude-opus-5-5
 
-  certa       a do TODO 6: system fixo, historico guardado como foi enviado, memoria no fim.
+  certa       a do contexto.py: system fixo, historico guardado como foi enviado, memoria no fim.
   deslizante  igual, mas so os 2 ultimos turnos: o comeco da conversa muda a cada pergunta.
   errada      perfil e horario no system: o prefixo muda em TODA requisicao.
 

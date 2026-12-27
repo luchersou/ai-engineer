@@ -1,10 +1,10 @@
-"""Um turno do chatbot, do comeco ao fim. PRONTO.
+"""Um turno do chatbot, do comeco ao fim.
 
   1. Busca a memoria de longo prazo: perfil + lembrancas parecidas com a pergunta.
-  2. Compacta a conversa, se passou do limite (TODO 2).
-  3. Monta a requisicao (TODOs 5 e 6) e chama o modelo.
+  2. Compacta a conversa, se passou do limite (curto.py).
+  3. Monta a requisicao (contexto.py) e chama o modelo.
   4. Guarda o turno EXATAMENTE como foi enviado.
-  5. Extrai o que vale lembrar da troca e grava (TODO 3).
+  5. Extrai o que vale lembrar da troca e grava (longo.py).
 
 O passo 5 e sincrono aqui, por simplicidade: a pessoa espera a extracao antes de poder perguntar de
 novo. Num produto, ele iria para uma fila e rodaria em segundo plano.

@@ -24,17 +24,15 @@ pergunta -> modelo -> stop_reason?
 
 ## O que foi feito
 
-| Arquivo | Papel | Estado |
-|---|---|---|
-| `ferramentas.py` | Calculadora e clima | Pronto |
-| `ferramentas.py` | Busca: função e descrição | **TODO 1** |
-| `execucao.py` | Executar e transformar erro em texto | **TODO 2** |
-| `loop.py` | O loop do agente | **TODO 3** |
-| `execucao.py` | Execução em paralelo | **TODO 4** |
-| `cli.py` | CLI e modo `--um-passo` | Pronto |
-| `experimentos/com_tool_runner.py` | O mesmo com o loop do SDK | Pronto, para comparar |
+| Arquivo | Papel |
+|---|---|
+| [ferramentas.py](src/agente/ferramentas.py) | Calculadora, clima e busca: a função e a definição que o modelo lê |
+| [execucao.py](src/agente/execucao.py) | Executa um pedido, transforma erro em texto e roda vários em paralelo |
+| [loop.py](src/agente/loop.py) | O loop do agente |
+| [cli.py](src/agente/cli.py) | CLI e modo `--um-passo` |
+| [experimentos/com_tool_runner.py](experimentos/com_tool_runner.py) | O mesmo com o loop do SDK |
 
-Faça na ordem: os TODOs 3 e 4 dependem do 2.
+Leia nesta ordem: `ferramentas.py`, `execucao.py`, `loop.py`.
 
 Por que assim:
 
@@ -48,13 +46,13 @@ Por que assim:
 ```bash
 cd modulo-02-tool-calling
 uv sync
-uv run pytest        # vermelho = TODO
+uv run pytest
 ```
 
 Com credencial da Anthropic (veja o [README da raiz](../README.md#credenciais)):
 
 ```bash
-uv run agente "Como está o tempo em Recife?" --um-passo    # funciona antes dos TODOs
+uv run agente "Como está o tempo em Recife?" --um-passo    # só o pedido, sem executar
 uv run agente "Como está o tempo em Recife e em Curitiba?"
 uv run agente "Passei 4 dias viajando. Quanto posso gastar com comida no total?"
 uv run python experimentos/com_tool_runner.py "Quanto é 17% de 2340?"
@@ -62,29 +60,39 @@ uv run python experimentos/com_tool_runner.py "Quanto é 17% de 2340?"
 
 Para gastar menos, use a variável `AGENTE_MODELO=claude-haiku-5-5`.
 
-## O que testar
+## Para revisar
 
-1. `--um-passo`: qual é o `stop_reason`? O clima foi consultado de verdade?
-2. A pergunta da viagem precisa de busca e conta. Quantos passos levou? Dava para pedir as duas tools juntas?
-3. Pergunte o tempo em três cidades antes e depois do TODO 4. Quanto muda?
-4. Pergunte o tempo em Manaus, que não existe na base. O que o modelo faz com a mensagem de erro?
-5. Troque a descrição da busca por "busca coisas" e pergunte sobre férias. Ele ainda chama a tool? Com que consulta?
-6. Pergunte "quanto é 2 + 2?". Ele usa a calculadora? O que na descrição influencia isso?
-7. Pergunte sobre "diárias de hotel". A busca falha? O modelo tenta outra palavra ou inventa?
-8. Use `--max-passos 1` em uma pergunta que precisa de tool.
-9. Compare os tokens de entrada de uma pergunta com 1 passo e de outra com 3.
+O comportamento do modelo **não foi medido** (precisa de chave). O do código está nos testes.
+
+**`--um-passo`: o clima foi consultado?** Não. O `stop_reason` é `tool_use` e a resposta só traz o pedido, com nome e argumentos. Quem consulta é o seu código, no passo seguinte.
+
+**A pergunta da viagem cabe em um passo?** Não: a conta (4 × o limite diário) depende do número que a busca vai trazer. São três chamadas: pedir a busca, pedir a conta, responder. Só pedidos **independentes** vão juntos.
+
+**Quanto o paralelo economiza?** Com três cidades, o tempo passa a ser o da consulta mais lenta, e não a soma. O [test_4_paralelo.py](tests/test_4_paralelo.py) prova com uma barreira: três threads precisam estar dentro ao mesmo tempo. Os resultados voltam na ordem dos pedidos e em uma mensagem só.
+
+**Manaus não existe na base. E aí?** O erro volta como `tool_result` com `is_error: true` e a lista do que existe. O modelo lê e avisa a pessoa. Uma exceção derrubaria o agente; uma mensagem vazia o convidaria a inventar.
+
+**E se a descrição da busca for "busca coisas"?** O modelo perde a informação de quando chamar e de como consultar. A descrição de `ferramentas.py` diz o que existe na base e pede palavras-chave, porque é só isso que ele vê: o código, nunca.
+
+**"Quanto é 2 + 2?" usa a calculadora?** Depende da descrição. Dizer "use para qualquer conta" compra previsibilidade ao custo de uma chamada a mais.
+
+**E "diárias de hotel"?** Esta busca compara palavras, e "diárias" não casa com um texto que fala em "hospedagem". O modelo pode tentar outro termo, porque a tool responde que não achou em vez de falhar. O conserto de verdade é buscar por significado (módulo 3).
+
+**`--max-passos 1` numa pergunta que precisa de tool?** O loop para com um erro claro. Sem limite, um agente confuso gastaria até alguém notar.
+
+**Por que os tokens de entrada crescem a cada passo?** Cada passo reenvia tudo: definições das tools, pergunta, pedidos e resultados. Com três passos, a pergunta e as definições são pagas três vezes.
 
 ## Na unha ou pronto?
 
-| | Seu loop | Tool runner do SDK |
+| | Este loop | Tool runner do SDK |
 |---|---|---|
 | Schema | escrito à mão | gerado dos tipos e da docstring |
 | Loop | você controla cada passo | já vem pronto |
 | Histórico | você reenvia tudo a cada passo | usa *message threads* (beta): a API guarda a conversa por um tempo e só vai o que é novo, pelo mesmo preço |
 | Bom para | aprovação humana, logs e regras próprias | casos comuns, com menos código |
 
-## Perguntas para fechar
+## Ideias para guardar
 
-- Se uma tool apaga arquivos, onde você colocaria a confirmação do usuário: no prompt ou no código? Por quê?
-- Duas tools que alteram o mesmo dado podem rodar em paralelo?
-- O que acontece com custo e qualidade se você der 50 tools ao agente?
+- **Confirmação de uma tool que apaga arquivos vai no código**, entre o pedido e a execução. No prompt, ela é um pedido educado, que uma injeção ou um engano ignoram. O módulo 9 faz isso com `interrupt`, e o 13 com uma política.
+- **Duas tools que alteram o mesmo dado não devem rodar em paralelo**: a ordem passa a ser sorte. Paralelize leituras; escritas, em sequência.
+- **50 tools num agente** custam tokens em toda chamada e pioram a escolha, porque as descrições se parecem. Divida por perfil (módulo 13) ou por agente (módulo 9).

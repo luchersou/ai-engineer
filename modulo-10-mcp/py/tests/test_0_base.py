@@ -1,4 +1,4 @@
-"""Ja passa: a ponte HTTP, as conexoes e o adaptador MCP -> LangChain."""
+"""A base: a ponte HTTP, as conexoes e o adaptador MCP -> LangChain."""
 
 from types import SimpleNamespace as NS
 
@@ -45,7 +45,7 @@ def test_conexoes():
 
 
 async def test_adaptador_traz_tools_e_anotacoes():
-    """As anotacoes do servidor chegam em `metadata`. O TODO 6 usa isso."""
+    """As anotacoes do servidor chegam em `metadata`. A funcao `sensiveis` usa isso."""
     async with tools_de(servidor_falso()) as tools:
         por_nome = {t.name: t for t in tools}
         assert sorted(por_nome) == ["apagar", "consultar", "sem_anotacao"]

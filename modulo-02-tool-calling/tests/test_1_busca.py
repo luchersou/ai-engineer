@@ -27,5 +27,4 @@ def test_palavras_curtas_nao_contam():
 
 def test_descricao_foi_escrita():
     descricao = FERRAMENTAS["buscar"].descricao
-    assert "TODO" not in descricao
     assert len(descricao) >= 60, "diga o que ha na base e quando usar"

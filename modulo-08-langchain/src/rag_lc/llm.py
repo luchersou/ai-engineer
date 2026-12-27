@@ -1,4 +1,4 @@
-"""O modelo de chat. PRONTO."""
+"""O modelo de chat."""
 
 import os
 

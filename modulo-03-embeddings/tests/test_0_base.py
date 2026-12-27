@@ -1,4 +1,4 @@
-"""Ja passa: cobre o que veio implementado. O teste do banco precisa do Docker."""
+"""O basico: normalizacao, base de textos e insercao no banco. O teste do banco precisa do Docker."""
 
 import numpy as np
 import pytest

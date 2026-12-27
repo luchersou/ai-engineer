@@ -1,4 +1,4 @@
-"""Junta as pecas. PRONTO: cada tecnica e uma chave que liga e desliga."""
+"""Junta as pecas: cada tecnica e uma chave que liga e desliga."""
 
 import json
 from collections.abc import Callable

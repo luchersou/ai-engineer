@@ -1,4 +1,4 @@
-"""O mesmo agente com o tool runner do SDK (beta), PRONTO, para comparar com o seu loop.
+"""O mesmo agente com o tool runner do SDK (beta), para comparar com o loop escrito a mao.
 
 O decorador monta o schema a partir dos tipos e da docstring, e o runner faz o while.
 Se uma tool falha, ele imprime o traceback, devolve o erro ao modelo e continua.

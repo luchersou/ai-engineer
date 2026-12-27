@@ -1,0 +1,51 @@
+[
+  {
+    "id": "informal-contrato-5",
+    "tipo": "contrato",
+    "pergunta": "autopeças sul paga em qnto tempo msm?",
+    "resposta": "Em até 45 dias depois da emissão da nota fiscal.",
+    "evidencias": [
+      "em até 45 dias"
+    ],
+    "arquivo": "contrato-2025-003.md"
+  },
+  {
+    "id": "informal-secao-2",
+    "tipo": "secao",
+    "pergunta": "chegou faltando coisa e o motorista n quer assinar nada, oq eu faço",
+    "resposta": "A carga vai para a área amarela e a nota não é encerrada. Se o transportador se recusa a assinar o termo de falta, duas testemunhas assinam no lugar dele.",
+    "evidencias": [
+      "área amarela",
+      "duas testemunhas"
+    ]
+  },
+  {
+    "id": "informal-ligacao-5",
+    "tipo": "ligacao",
+    "pergunta": "deu rn-6305 aqui de madrugada, chamo quem??",
+    "resposta": "Com Lívia Rocha, do plantão noturno da equipe Prisma (ramal 2320). O RN-6305 vem do Cofre, que é da Prisma.",
+    "evidencias": [
+      "Cofre",
+      "Prisma",
+      "Lívia Rocha"
+    ]
+  },
+  {
+    "id": "informal-simples-4",
+    "tipo": "simples",
+    "pergunta": "deletei sem querer um negócio do repositório, já era?",
+    "resposta": "Tem, se for do repositório: arquivos apagados podem ser recuperados por 60 dias. Depois disso, a perda é definitiva.",
+    "evidencias": [
+      "recuperados por 60 dias"
+    ]
+  },
+  {
+    "id": "informal-simples-6",
+    "tipo": "simples",
+    "pergunta": "levaram meu note no metrô, socorro",
+    "resposta": "Avise o time de segurança em até 2 horas, para os dados serem apagados remotamente, e registre o boletim de ocorrência em até 24 horas.",
+    "evidencias": [
+      "em até 2 horas"
+    ]
+  }
+]

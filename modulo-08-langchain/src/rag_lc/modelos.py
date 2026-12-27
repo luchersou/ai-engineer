@@ -18,7 +18,7 @@ RERANKER = "BAAI/bge-reranker-v2-m3-int8"
 
 
 class EmbeddingsLocais(Embeddings):
-    """PRONTO. Qualquer coisa com estes dois metodos serve para qualquer vector store."""
+    """Qualquer coisa com estes dois metodos serve para qualquer vector store."""
 
     def __init__(self, modelo: str = EMBEDDING) -> None:
         from fastembed import TextEmbedding  # import lento: so quando for usar
@@ -33,7 +33,7 @@ class EmbeddingsLocais(Embeddings):
 
 
 class CrossEncoder:
-    """PRONTO. O reranker do modulo 5: devolve uma nota por texto."""
+    """O reranker do modulo 5: devolve uma nota por texto."""
 
     def __init__(self, modelo: str = RERANKER) -> None:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
@@ -54,17 +54,14 @@ class Reordenador(BaseDocumentCompressor):
     def compress_documents(
         self, documents: Sequence[Document], query: str, callbacks: Callbacks | None = None
     ) -> Sequence[Document]:
-        """TODO 4: implemente.
-
-          - Lista vazia: devolva [] sem chamar pontuar.
-          - notas = self.pontuar(query, [d.page_content for d in documents])
-          - Devolva os top_n de maior nota, do maior para o menor.
-          - Cada um sai como uma COPIA com metadata["nota_rerank"] = nota. Nao altere os
-            documentos recebidos: o mesmo Document pode estar em outra lista (o vector store
-            devolve os objetos dele), e mexer nele muda o resultado de outra busca.
-            Dica: Document(page_content=..., metadata={**d.metadata, ...}).
-
-        Compare com o reordenar do modulo 5: a logica e a mesma. O ganho e o encaixe: agora
-        ele entra em qualquer cadeia que aceite um compressor.
-        """
-        raise NotImplementedError("TODO 4: Reordenador.compress_documents")
+        """A mesma logica do reordenar do modulo 5. O ganho e o encaixe: agora ele entra em
+        qualquer cadeia que aceite um compressor."""
+        if not documents:
+            return []
+        notas = self.pontuar(query, [d.page_content for d in documents])
+        melhores = sorted(zip(documents, notas), key=lambda par: par[1], reverse=True)[: self.top_n]
+        # COPIAS: o vector store devolve os objetos dele, e mexer neles mudaria outra busca.
+        return [
+            Document(page_content=d.page_content, metadata={**d.metadata, "nota_rerank": nota})
+            for d, nota in melhores
+        ]

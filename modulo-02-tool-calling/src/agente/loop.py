@@ -4,7 +4,7 @@ import logging
 import os
 from dataclasses import dataclass
 
-from .execucao import responder_todas  # noqa: F401  (usado no TODO 3)
+from .execucao import responder_todas
 from .ferramentas import Ferramenta
 
 log = logging.getLogger("agente")
@@ -35,7 +35,7 @@ class LimiteDePassos(RuntimeError):
 
 
 def chamar_modelo(cliente, mensagens: list[dict], ferramentas: dict[str, Ferramenta]):
-    """PRONTO: uma chamada a API, sem loop."""
+    """Uma chamada a API, sem loop."""
     r = cliente.messages.create(
         model=MODELO,
         max_tokens=MAX_TOKENS,
@@ -57,23 +57,26 @@ def texto_de(resposta) -> str:
 def rodar_agente(
     cliente, pergunta: str, ferramentas: dict[str, Ferramenta], max_passos: int = 10
 ) -> RespostaAgente:
-    """TODO 3: implemente o loop.
+    """Chama o modelo, executa o que ele pediu, devolve o resultado e repete ate ele terminar."""
+    mensagens: list[dict] = [{"role": "user", "content": pergunta}]
+    entrada = saida = 0
+    for passo in range(1, max_passos + 1):
+        r = chamar_modelo(cliente, mensagens, ferramentas)
+        entrada += r.usage.input_tokens
+        saida += r.usage.output_tokens
+        # O content INTEIRO, nao so o texto: leva os blocos tool_use, que os resultados
+        # referenciam, e os de raciocinio, que a API quer de volta intactos.
+        mensagens.append({"role": "assistant", "content": r.content})
 
-    Comece com mensagens = [{"role": "user", "content": pergunta}].
-    Repita no maximo max_passos vezes:
+        if r.stop_reason == "end_turn":
+            return RespostaAgente(texto_de(r), passo, entrada, saida, mensagens)
+        if r.stop_reason != "tool_use":
+            # Em "max_tokens" a chamada pode ter vindo pela metade: nao execute nada.
+            raise AgenteParou(f"stop_reason={r.stop_reason}")
 
-      1. Chame chamar_modelo(cliente, mensagens, ferramentas) e some os tokens de `r.usage`.
-      2. Acrescente {"role": "assistant", "content": r.content} as mensagens.
-         O content INTEIRO, nao so o texto: ele leva os blocos tool_use, que os
-         resultados vao referenciar, e os de raciocinio, que a API quer de volta intactos.
-      3. Decida pelo r.stop_reason:
-           "end_turn"  terminou: devolva RespostaAgente (texto_de(r) da o texto)
-           "tool_use"  separe os blocos com type == "tool_use", chame responder_todas e
-                       acrescente UMA mensagem {"role": "user", "content": <todos os resultados>}
-           outro       levante AgenteParou citando o motivo. Nao execute nada: em "max_tokens"
-                       a chamada pode ter vindo pela metade.
+        chamadas = [b for b in r.content if b.type == "tool_use"]
+        # UMA mensagem com todos os resultados, mesmo que sejam varios.
+        mensagens.append({"role": "user", "content": responder_todas(ferramentas, chamadas)})
 
-    Saiu do loop sem terminar: levante LimiteDePassos. Sem esse teto, um agente
-    confuso gasta dinheiro para sempre.
-    """
-    raise NotImplementedError("TODO 3: rodar_agente")
+    # Sem este teto, um agente confuso gasta dinheiro para sempre.
+    raise LimiteDePassos(f"nao terminou em {max_passos} passos")

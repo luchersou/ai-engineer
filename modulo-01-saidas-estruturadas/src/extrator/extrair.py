@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from pydantic import ValidationError  # noqa: F401  (usado no TODO 4)
+from pydantic import ValidationError
 
 from .llm import Geracao
 from .prompts import montar_mensagens
@@ -36,17 +36,28 @@ def extrair(cliente, texto: str, gerar: Gerador, few_shot: bool = False) -> Resu
 def extrair_com_retry(
     cliente, texto: str, gerar: Gerador, few_shot: bool = False, max_tentativas: int = 3
 ) -> Resultado:
-    """TODO 4: valide e, se falhar, mostre o erro ao modelo e tente de novo.
+    """Valida e, se falhar, mostra o erro ao modelo e tenta de novo, ate max_tentativas.
 
-    Repetir a mesma pergunta e torcer desperdica a informacao mais util que voce tem:
-    o motivo da falha. A cada ValidationError, acrescente duas mensagens a conversa:
-        {"role": "assistant", "content": g.conteudo}        # o que ele respondeu
-        {"role": "user", "content": <erro + pedido para corrigir>}
-
-    - str(erro) ja diz o campo e o motivo. Peca o JSON completo de novo, so com o
-      problema corrigido e sem inventar dados.
-    - Some os tokens de todas as tentativas.
-    - Esgotou max_tentativas: levante ExtracaoFalhou com o ultimo erro (`raise ... from erro`).
-    - Nao capture RespostaInutilizavel: recusa ou corte nao se resolve repetindo.
+    Repetir a mesma pergunta e torcer desperdicaria a informacao mais util: o motivo da falha.
+    RespostaInutilizavel sobe direto: recusa ou corte nao se resolve repetindo.
     """
-    raise NotImplementedError("TODO 4: extrair_com_retry")
+    mensagens = montar_mensagens(texto, few_shot)
+    entrada = saida = 0
+    ultimo_erro: ValidationError | None = None
+    for tentativa in range(1, max_tentativas + 1):
+        g = gerar(cliente, mensagens)
+        entrada += g.tokens_entrada
+        saida += g.tokens_saida
+        try:
+            return Resultado(Vaga.model_validate_json(g.texto), tentativa, entrada, saida)
+        except ValidationError as erro:
+            ultimo_erro = erro
+            mensagens += [
+                {"role": "assistant", "content": g.conteudo},  # o que ele respondeu
+                {"role": "user", "content": (
+                    f"O JSON nao passou na validacao:\n{erro}\n\n"
+                    "Devolva o JSON completo de novo, corrigindo so esse problema. "
+                    "Nao invente dados: se o anuncio nao diz, use null ou nao_informado."
+                )},
+            ]
+    raise ExtracaoFalhou(f"sem uma vaga valida em {max_tentativas} tentativas: {ultimo_erro}") from ultimo_erro

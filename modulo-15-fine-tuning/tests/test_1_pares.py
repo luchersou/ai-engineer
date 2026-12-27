@@ -1,4 +1,4 @@
-"""TODO 1: montar_pares."""
+"""montar_pares."""
 
 import pytest
 from falsos import pergunta, trecho

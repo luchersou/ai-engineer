@@ -1,4 +1,4 @@
-"""Ja passa: tools, sistema falso, nos prontos e o agente pronto do LangChain."""
+"""A base: tools, sistema falso, nos e o agente pronto do LangChain."""
 
 from types import SimpleNamespace as NS
 
@@ -10,6 +10,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from agente_pesquisa.agente import no_ferramentas, no_modelo
+from agente_pesquisa.ferramentas import SENSIVEIS as SENSIVEIS_DE_VERDADE
 from agente_pesquisa.ferramentas import Sistema, criar_acoes, criar_busca
 from agente_pesquisa.supervisor import Decisao, criar_decisor
 
@@ -28,6 +29,12 @@ def test_acoes_gravam_no_sistema_falso(tmp_path):
     )
     assert mensagem.invoke({"para": "Livia", "assunto": "a", "texto": "t"}) == "Mensagem 2 enviada para Livia."
     assert [a["tipo"] for a in sistema.listar()] == ["chamado", "mensagem"]
+
+
+def test_toda_acao_pede_aprovacao(tmp_path):
+    """Esquecer uma acao em SENSIVEIS nao da erro nenhum: ela so roda sem ninguem ver."""
+    acoes = criar_acoes(Sistema(tmp_path / "acoes.jsonl"))
+    assert {a.name for a in acoes} <= SENSIVEIS_DE_VERDADE
 
 
 def test_no_modelo_manda_system_e_conversa():
@@ -55,7 +62,7 @@ def test_decisor_estruturado():
 
 
 def test_o_agente_pronto_do_langchain_tambem_para_para_aprovar():
-    """O mesmo agente, em 6 linhas: create_agent + middleware. Compare com o TODO 3."""
+    """O mesmo agente, em 6 linhas: create_agent + middleware. Compare com o montar_agente."""
     ferramentas, chamadas = ferramentas_falsas()
     llm = ModeloFalso(roteiro=[pede(("abrir_chamado", {"equipe": "Prisma", "titulo": "t"})), AIMessage("feito")])
     agente = create_agent(

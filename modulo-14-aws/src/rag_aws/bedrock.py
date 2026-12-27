@@ -1,7 +1,7 @@
-"""O Bedrock: geracao pela Converse API (TODO 1) e embeddings com o Titan (TODO 2).
+"""O Bedrock: geracao pela Converse API e embeddings com o Titan.
 
 A Converse API e a mesma para todos os modelos do Bedrock (Claude, Nova, Llama, Mistral...): troca
-o modelId e o resto do codigo fica. E o "provedores.py" do modulo 12, so que a AWS fez para voce.
+o modelId e o resto do codigo fica. E o "provedores.py" do modulo 12, so que feito pela AWS.
 O preco e o formato: e o formato da AWS, nao o da Anthropic (veja a comparacao no README).
 """
 
@@ -38,31 +38,28 @@ class Resposta:
 
 
 def gerar(cliente, modelo: str, system: str, conteudo: str, max_tokens: int = 1500) -> Resposta:
-    """TODO 1: uma chamada a cliente.converse(...) e a Resposta.
-
-      Pedido:
-        modelId=modelo
-        system=[{"text": system}]
-        messages=[{"role": "user", "content": [{"text": conteudo}]}]
-        inferenceConfig={"maxTokens": max_tokens}
-      (Sem temperature: o Opus 5.5 recusa parametros de amostragem.)
-
-      Resposta (um dict):
-        r["output"]["message"]["content"]  lista de blocos; junte os que tem a chave "text"
-                                           (os de raciocinio vem como "reasoningContent": pule)
-        r["usage"]["inputTokens"], r["usage"]["outputTokens"]
-        r["stopReason"]                    "end_turn", "max_tokens", "content_filtered"...
-
-      Erros: o boto3 levanta botocore.exceptions.ClientError; o codigo esta em
-      erro.response["Error"]["Code"].
-        - codigo em TEMPORARIOS: levante ErroProvedor(f"{modelo}: {codigo}") from erro
-        - "AccessDeniedException": levante ErroProvedor com uma dica: o acesso ao modelo precisa
-          ser liberado no console do Bedrock (ou a role da Lambda nao tem permissao)
-        - qualquer outro (ValidationException...): deixe subir. E bug no pedido.
-      stopReason "content_filtered" ou "guardrail_intervened": texto vazio vira
-      "Não posso responder a essa pergunta." (nao e erro: o filtro agiu).
-    """
-    raise NotImplementedError("TODO 1: Converse API")
+    """Uma chamada a Converse API."""
+    try:
+        r = cliente.converse(
+            modelId=modelo,
+            system=[{"text": system}],
+            messages=[{"role": "user", "content": [{"text": conteudo}]}],
+            inferenceConfig={"maxTokens": max_tokens},  # sem temperature: o Opus 5.5 recusa
+        )
+    except ClientError as erro:
+        codigo = erro.response["Error"]["Code"]
+        if codigo in TEMPORARIOS:
+            raise ErroProvedor(f"{modelo}: {codigo}") from erro
+        if codigo == "AccessDeniedException":
+            raise ErroProvedor(
+                f"{modelo}: sem acesso. Libere o modelo no console do Bedrock e confira a role da Lambda"
+            ) from erro
+        raise  # ValidationException etc.: bug no pedido, que tem que aparecer
+    # Os blocos de raciocinio vem como "reasoningContent": so os de "text" sao a resposta.
+    texto = "".join(b["text"] for b in r["output"]["message"]["content"] if "text" in b)
+    if not texto and r["stopReason"] in ("content_filtered", "guardrail_intervened"):
+        texto = "Não posso responder a essa pergunta."  # nao e erro: o filtro agiu
+    return Resposta(texto, modelo, r["usage"]["inputTokens"], r["usage"]["outputTokens"])
 
 
 class EmbedderTitan:
@@ -74,17 +71,12 @@ class EmbedderTitan:
         self.cliente = cliente
 
     def _um(self, texto: str) -> np.ndarray:
-        """TODO 2: o vetor de um texto.
-
-          cliente.invoke_model(
-              modelId=MODELO_EMBEDDING,
-              body=json.dumps({"inputText": texto, "dimensions": DIMENSOES, "normalize": True}),
-          )
-        A resposta tem "body", um stream: json.loads(r["body"].read()) da {"embedding": [...], ...}.
-        Devolva np.array(..., dtype=np.float32). Com normalize=True, o vetor ja vem com norma 1, e
-        o cosseno vira um produto escalar.
-        """
-        raise NotImplementedError("TODO 2: embedding com o Titan")
+        r = self.cliente.invoke_model(
+            modelId=MODELO_EMBEDDING,
+            # normalize: o vetor ja vem com norma 1, e o cosseno vira um produto escalar.
+            body=json.dumps({"inputText": texto, "dimensions": DIMENSOES, "normalize": True}),
+        )
+        return np.array(json.loads(r["body"].read())["embedding"], dtype=np.float32)  # body e um stream
 
     def documentos(self, textos: list[str]) -> np.ndarray:
         # O Titan v2 nao tem lote no invoke_model: um texto por chamada. Para milhares de

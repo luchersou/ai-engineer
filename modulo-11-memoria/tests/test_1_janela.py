@@ -1,4 +1,4 @@
-"""TODO 1: a janela de turnos recentes."""
+"""A janela de turnos recentes."""
 
 from chatbot.curto import janela
 from chatbot.sessoes import Turno

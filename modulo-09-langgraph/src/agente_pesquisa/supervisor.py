@@ -13,11 +13,13 @@ consegue agir. O custo: mais chamadas ao modelo, e o supervisor pode errar o rot
 """
 
 from collections.abc import Callable
+from functools import partial
 from typing import Annotated, Literal, TypedDict
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AnyMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import Checkpointer, Command
 from pydantic import BaseModel, Field
@@ -50,7 +52,7 @@ Regras:
 
 
 def criar_decisor(llm: BaseChatModel) -> Callable[[list[AnyMessage]], Decisao]:
-    """PRONTO. Recebe a conversa e devolve a Decisao (saida estruturada, modulo 1)."""
+    """Recebe a conversa e devolve a Decisao (saida estruturada, modulo 1)."""
     prompt = ChatPromptTemplate.from_messages(
         [("system", SYSTEM_SUPERVISOR), MessagesPlaceholder("messages"), ("human", "Qual o proximo passo?")]
     )
@@ -61,37 +63,41 @@ def criar_decisor(llm: BaseChatModel) -> Callable[[list[AnyMessage]], Decisao]:
 def supervisionar(
     estado: EstadoSupervisor, decidir: Callable[[list[AnyMessage]], Decisao], max_rodadas: int = MAX_RODADAS
 ) -> Command[Literal["pesquisador", "executor", "__end__"]]:
-    """TODO 4: o no do supervisor. Decide e manda, num Command so.
-
-      1. Se estado.get("rodadas", 0) >= max_rodadas: termine (goto=END) com uma AIMessage
-         dizendo que parou pelo limite. Nao chame `decidir`.
-      2. d = decidir(estado["messages"])
-      3. d.proximo == "fim": goto=END, e a resposta final vira
-         AIMessage(d.mensagem, name="supervisor").
-      4. Senao: goto=d.proximo, e a tarefa vira HumanMessage(d.mensagem, name="supervisor"),
-         para o especialista ler como um pedido. Some 1 em "rodadas".
+    """O no do supervisor: decide e manda, num Command so.
 
     Por que Command e nao aresta condicional: aqui o no precisa decidir E escrever no estado
     ao mesmo tempo. Com aresta condicional, a decisao teria que ficar guardada no estado
     so para a aresta ler depois.
     """
-    raise NotImplementedError("TODO 4: supervisionar")
+    rodadas = estado.get("rodadas", 0)
+    if rodadas >= max_rodadas:  # antes de decidir: nao gasta mais uma chamada so para parar
+        aviso = f"Parei no limite de {max_rodadas} rodadas sem concluir o pedido."
+        return Command(goto=END, update={"messages": [AIMessage(aviso, name="supervisor")]})
+
+    d = decidir(estado["messages"])
+    if d.proximo == "fim":
+        return Command(goto=END, update={"messages": [AIMessage(d.mensagem, name="supervisor")]})
+    # HumanMessage: o especialista le a tarefa como um pedido, nao como algo que ele mesmo disse.
+    tarefa = HumanMessage(d.mensagem, name="supervisor")
+    return Command(goto=d.proximo, update={"messages": [tarefa], "rodadas": rodadas + 1})
 
 
 def montar_supervisor(
     decidir: Callable[[list[AnyMessage]], Decisao], pesquisador, executor, checkpointer: Checkpointer = None
 ):
-    """TODO 5: monte o grafo do desenho la em cima.
+    """Monta o grafo do desenho la em cima. `pesquisador` e `executor` ja vem compilados.
 
-      g = StateGraph(EstadoSupervisor)
-      - "supervisor": supervisionar com `decidir` (partial ou lambda),
-        destinations=("pesquisador", "executor", END).
-      - "pesquisador" e "executor": os subgrafos JA COMPILADOS, direto no add_node.
-        Eles leem e escrevem "messages", que existe nos dois estados.
-      - arestas: START -> "supervisor"; cada especialista -> "supervisor".
-      - compile(checkpointer=checkpointer)
-
-    O interrupt do executor sobe ate aqui: quem chamou o supervisor recebe a pergunta de
-    aprovacao, e o Command(resume=...) desce de volta ate o no "aprovar" do subgrafo.
+    Os subgrafos entram direto como nos porque leem e escrevem "messages", que existe nos dois
+    estados. O interrupt do executor sobe ate aqui: quem chamou o supervisor recebe a pergunta
+    de aprovacao, e o Command(resume=...) desce de volta ate o no "aprovar" do subgrafo.
     """
-    raise NotImplementedError("TODO 5: montar_supervisor")
+    g = StateGraph(EstadoSupervisor)
+    g.add_node(
+        "supervisor", partial(supervisionar, decidir=decidir), destinations=("pesquisador", "executor", END)
+    )
+    g.add_node("pesquisador", pesquisador)
+    g.add_node("executor", executor)
+    g.add_edge(START, "supervisor")
+    g.add_edge("pesquisador", "supervisor")
+    g.add_edge("executor", "supervisor")
+    return g.compile(checkpointer=checkpointer)

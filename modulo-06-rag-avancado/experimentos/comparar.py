@@ -52,12 +52,8 @@ print(f"{len(casos)} perguntas: " + ", ".join(f"{t} {sum(c['tipo'] == t for c in
 print(f"{'configuracao':<24} {'total':>6} " + " ".join(f"{t:>12}" for t in tipos) + f" {'contexto':>11}")
 inicio = time.perf_counter()
 for nome, config in configuracoes.items():
-    try:
-        buscador = Buscador(documentos, config, embedder, reranker)
-        resultados = [buscador.buscar(c["pergunta"]) for c in casos]
-    except NotImplementedError as erro:
-        print(f"{nome:<24} {erro}")
-        continue
+    buscador = Buscador(documentos, config, embedder, reranker)
+    resultados = [buscador.buscar(c["pergunta"]) for c in casos]
     certos = [acertou(c, r.trechos) for c, r in zip(casos, resultados)]
     colunas = []
     for tipo in tipos:

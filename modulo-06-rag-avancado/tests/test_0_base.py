@@ -1,4 +1,4 @@
-"""Ja passa: dados preparados, imagens, entidades e montagem do prompt."""
+"""Dados preparados, imagens, entidades e montagem do prompt."""
 
 import json
 

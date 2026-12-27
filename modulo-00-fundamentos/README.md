@@ -25,15 +25,15 @@ Uma CLI que faz a mesma pergunta a vários provedores e compara latência, token
 
 ## O que foi feito
 
-| Arquivo | Estado |
+| Arquivo | O que faz |
 |---|---|
-| `tipos.py`, `cli.py` | Pronto |
-| `provedores/anthropic_api.py` | Pronto, é a sua referência |
-| `custo.py` | **TODO 1** |
-| `provedores/openai_api.py` | **TODO 2** |
-| `provedores/gemini_api.py` | **TODO 3** |
-| `provedores/ollama_local.py` | **TODO 4** |
-| `sampling.py` | **TODO 5** (`top_p`) |
+| [tipos.py](src/comparador/tipos.py) | A `Resposta` que todo provedor devolve |
+| [provedores/](src/comparador/provedores/) | Uma chamada com streaming por API: Anthropic, OpenAI, Gemini e Ollama |
+| [custo.py](src/comparador/custo.py) | Tokens × preço, por modelo |
+| [sampling.py](src/comparador/sampling.py) | Softmax com `temperature` e corte `top_p`, para ver o sorteio sem API |
+| [cli.py](src/comparador/cli.py) | Roda os provedores e monta a tabela |
+
+Comece a revisão por `anthropic_api.py` e leia os outros três ao lado dele: a estrutura é a mesma, só mudam os nomes dos eventos e dos campos.
 
 Por que assim:
 
@@ -55,7 +55,7 @@ As três APIs lado a lado:
 ```bash
 cd modulo-00-fundamentos
 uv sync
-uv run pytest                                # vermelho = TODO
+uv run pytest
 uv run python experimentos/1_tokens.py       # sem chave
 uv run python experimentos/2_sampling.py     # sem chave
 ```
@@ -73,18 +73,26 @@ Para o Ollama, instale por [ollama.com](https://ollama.com), rode `ollama pull l
 
 Os modelos do nível `padrao` custam de 3 a 40 vezes mais por token que os do `pequeno`, dependendo do provedor. O Gemini tem camada gratuita nos dois modelos usados aqui.
 
-## O que testar
+## Para revisar
 
-1. `1_tokens.py`: a mesma frase em português e em inglês gasta os mesmos tokens? E o seu nome?
-2. `2_sampling.py`: com que temperatura "banana" começa a ter chance real? O que o `top_p` faz com ela?
-3. Rode a mesma pergunta três vezes. Quanto a latência varia? Uma medição só basta para dizer quem é mais rápido?
-4. Peça "responda só: ok". Por que pode haver muito mais tokens de saída do que o texto visível?
-5. Baixe `MAX_TOKENS` para 50. O que aparece na coluna `parada` de cada provedor? Veio algum texto?
-6. `3_sse_cru.py`: em qual evento chega a contagem final de tokens?
-7. Compare os níveis `padrao` e `pequeno` numa pergunta fácil e numa difícil. Quando o caro compensa?
+Os números de tokens e de sampling foram medidos aqui. O que depende de uma API paga está marcado como não medido.
 
-## Perguntas para fechar
+**A mesma frase gasta os mesmos tokens em português e em inglês?** Quase, com um tokenizador atual (`o200k`). "The cat sat on the mat." dá 7 tokens, e "O gato sentou no tapete." dá 8. "How are you today?" e "Como você está hoje?" dão 5 cada. Nome comum é barato ("Lucas" é 1 token); palavra rara é quebrada em pedaços ("inconstitucionalissimamente" são 5). "strawberry" vira 3 pedaços, e por isso contar letras é difícil para um LLM: ele não vê as letras.
 
-- Por que uma conversa longa fica mais cara a cada mensagem?
-- Por que "cabe na context window" não significa "é boa ideia mandar tudo"?
-- Se o usuário reclama de lentidão, quando streaming resolve e quando não resolve?
+**Com que temperatura "banana" vira uma opção real?** Na simulação, "banana" tem 0% até T=0,5, 0,1% em T=1 e 2% em T=2. Subir a temperatura dá chance às opções ruins, não só às criativas. O `top_p=0.9` a elimina: em T=1 sobram azul, nublado e limpo; em T=2 entra também "escuro". O corte vem antes do sorteio, e é por isso que ele segura uma temperatura alta.
+
+**Uma medição basta para dizer quem é mais rápido?** Não. A latência depende da fila do provedor, da rede e do tamanho da resposta. Compare medianas de várias chamadas, e o TTFT separado do total. (Não medido.)
+
+**"Responda só: ok". Por que pode haver muito mais tokens de saída que o texto?** Porque o raciocínio conta como saída, mesmo invisível. No Gemini ele vem em campo separado, e `gemini_api.py` soma os dois para o custo sair certo.
+
+**O que acontece com `MAX_TOKENS = 50`?** A resposta é cortada, e a coluna `parada` mostra o motivo com o nome de cada API (`max_tokens`, `max_output_tokens`...). Se o modelo raciocina primeiro, o teto pode acabar antes do primeiro texto: resposta vazia, e paga. (Não medido.)
+
+**Em qual evento do SSE chega a contagem final de tokens?** No `message_delta`, perto do fim. O `message_start` só traz a entrada. Quem corta a conexão antes do fim não sabe quanto gastou.
+
+**Quando o modelo caro compensa?** Quando o barato erra. Não dá para responder com uma pergunta só: é preciso um conjunto de perguntas e uma régua, que é o módulo 7.
+
+## Ideias para guardar
+
+- **Uma conversa longa fica mais cara a cada mensagem** porque o histórico inteiro é reenviado. Dez turnos de 500 tokens não custam 5 mil de entrada: custam a soma 500 + 1000 + 1500..., mais de 27 mil. O módulo 11 trata disso com resumo e cache.
+- **"Cabe na context window" não quer dizer "é boa ideia mandar tudo".** Você paga por tudo, espera mais, e o que importa disputa atenção com o que não importa.
+- **Streaming resolve a lentidão percebida**, quando a resposta é longa e uma pessoa está lendo. Não resolve quando o TTFT é alto (raciocínio longo, fila) nem quando quem consome é um programa que precisa do JSON inteiro.

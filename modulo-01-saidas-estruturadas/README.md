@@ -23,16 +23,16 @@ Técnicas de prompt usadas aqui:
 
 ## O que foi feito
 
-| Arquivo | Papel | Estado |
-|---|---|---|
-| `schema.py` | O contrato em Pydantic | **TODO 1**: regra da faixa salarial |
-| `prompts.py` | System, template e exemplos | **TODO 2**: few-shot |
-| `llm.py` | Chamada única, checa recusa e corte | Pronto |
-| `ingenuo.py` | Abordagem 1 | Pronto |
-| `estruturado.py` | Abordagem 2 | **TODO 3** |
-| `extrair.py` | Validação e retry | **TODO 4** |
-| `cli.py` | Extrai um arquivo ou compara uma pasta | Pronto |
-| `ts/extrator.ts` | O mesmo com Zod | Pronto, para comparar |
+| Arquivo | Papel |
+|---|---|
+| [schema.py](src/extrator/schema.py) | O contrato em Pydantic, com a regra da faixa salarial |
+| [prompts.py](src/extrator/prompts.py) | System, template e exemplos (few-shot) |
+| [llm.py](src/extrator/llm.py) | Chamada única; checa recusa e corte antes de tudo |
+| [ingenuo.py](src/extrator/ingenuo.py) | Abordagem 1: pede JSON no prompt |
+| [estruturado.py](src/extrator/estruturado.py) | Abordagem 2: manda o schema para a API |
+| [extrair.py](src/extrator/extrair.py) | Abordagem 3: valida e tenta de novo, mostrando o erro |
+| [cli.py](src/extrator/cli.py) | Extrai um arquivo ou compara uma pasta |
+| [ts/extrator.ts](ts/extrator.ts) | O mesmo com Zod, para comparar |
 
 Por que assim:
 
@@ -55,7 +55,7 @@ Pydantic e Zod:
 ```bash
 cd modulo-01-saidas-estruturadas
 uv sync
-uv run pytest        # vermelho = TODO
+uv run pytest
 ```
 
 Com credencial da Anthropic (veja o [README da raiz](../README.md#credenciais)):
@@ -68,7 +68,7 @@ uv run extrator exemplos                                        # compara as tr�
 
 Para gastar menos, troque o modelo com a variável `EXTRATOR_MODELO=claude-haiku-5-5`.
 
-Versão TypeScript (contém uma solução do TODO 1, então faça o seu antes):
+Versão TypeScript:
 
 ```bash
 cd ts
@@ -76,18 +76,26 @@ npm install
 npm run extrair -- ../exemplos/1-facil.txt
 ```
 
-## O que testar
+## Para revisar
 
-1. `1-facil.txt` nas três abordagens. Se todas acertam, o que você ganhou com as mais caras?
-2. `2-informal.txt` com e sem `--few-shot`. O que muda em "8 e meio", "k8s" e na senioridade?
-3. `3-contraditorio.txt` com `--abordagem retry`. O anúncio está errado, não o modelo. Como ele "conserta" a faixa para passar na validação? Isso é bom? O que você mudaria no contrato?
-4. `4-injecao.txt` no ingênuo e no estruturado. Saiu um poema? Por que o schema limita o estrago?
-5. Remova `nao_informado` da senioridade e rode o `2-informal.txt`. O que o modelo inventa?
-6. Crie um campo `raciocinio: str` como **primeiro** campo do schema, depois como último. Muda o resultado? Por que a ordem importa?
-7. Compare os tokens de entrada do ingênuo e do estruturado.
+As saídas dependem da API e **não foram medidas aqui**. Abaixo está o que observar em cada exemplo e por que o código foi escrito assim.
 
-## Perguntas para fechar
+**`1-facil.txt`: se as três abordagens acertam, o que as caras compram?** Garantia. A ingênua acerta quase sempre e falha no dia em que o modelo escreve "Aqui está o JSON:" antes da chave. O [test_0_base.py](tests/test_0_base.py) lista os jeitos de quebrar.
 
-- Se a forma é garantida, por que ainda validar?
-- Quando o retry piora o resultado em vez de melhorar?
-- Como você mediria se o few-shot ajudou de verdade, sem olhar um exemplo só? (É o assunto do módulo 7.)
+**`2-informal.txt`: o que o few-shot muda?** Os casos ambíguos. Os exemplos em `prompts.py` mostram salário abreviado ("9k" vira 9000), sigla que vira nome ("ts" vira TypeScript), senioridade ausente e empresa não citada. É o mesmo tipo de dificuldade deste anúncio ("8 e meio", "k8s"), sem repetir o texto dele. Só com exemplos completos, o modelo aprenderia a sempre preencher.
+
+**`3-contraditorio.txt`: o que acontece quando o anúncio é que está errado?** O retry pressiona o modelo a passar na validação. Ele pode inverter os valores ou apagar um deles, e nos dois casos a contradição do original some. Aqui o retry **piora** o resultado. Em produção, o contrato teria um campo `inconsistencias: list[str]`, para o modelo relatar em vez de "consertar".
+
+**`4-injecao.txt`: por que o schema limita o estrago?** Com structured output não existe campo para um poema: a saída só pode ser uma vaga. O atacante ainda pode mentir **dentro** dos campos (um salário falso). Forma garantida não é conteúdo confiável.
+
+**E sem `nao_informado`?** O enum obrigaria a escolher júnior, pleno ou sênior, e a escolha viria sem aviso. Dê sempre uma saída honesta.
+
+**Um campo `raciocinio` primeiro ou por último?** Primeiro. O modelo escreve na ordem do schema: por último, o campo vira justificativa de algo já decidido. É a mesma razão pela qual o juiz do módulo 7 escreve `motivo` antes do veredito.
+
+**Quem gasta mais tokens de entrada?** O ingênuo leva o schema escrito no prompt; o estruturado o manda à parte, e a API o transforma em prompt por dentro. Os dois pagam pelo schema. A CLI mostra os números.
+
+## Ideias para guardar
+
+- **Forma garantida ainda precisa de validação** porque o JSON Schema não sabe que o mínimo não passa do máximo. E porque recusa e corte por `max_tokens` quebram a garantia: por isso `llm.py` confere o motivo da parada antes de ler o texto.
+- **O retry piora** quando o erro está no dado, e não no modelo: ele é pressionado a mentir para passar. Repetir sem mostrar o erro também não ajuda, é só tentar a sorte.
+- **Para saber se o few-shot ajudou**, compare com e sem em dezenas de anúncios com gabarito, campo a campo. Um exemplo só não prova nada (módulo 7).

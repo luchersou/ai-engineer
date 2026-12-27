@@ -19,8 +19,14 @@ dependencies = [
 [project.scripts]
 rag-lc = "rag_lc.cli:main"
 
+# A suite do modulo 7 (e, por ela, o RAG do modulo 6). Num grupo a parte: so o experimento
+# avaliar_com_evals.py precisa dela, e o pacote rag-lc nao deve depender de quem o avalia.
+[tool.uv.sources]
+evals = { path = "../modulo-07-evals", editable = true }
+
 [dependency-groups]
 dev = ["pytest>=8"]
+evals = ["evals"]
 
 [build-system]
 requires = ["hatchling"]

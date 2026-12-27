@@ -90,7 +90,7 @@ No MCP, o servidor HTTP é só o **resource server** do OAuth: ele confere token
    servidor -> confere: conhece o token? venceu? tem o escopo rag:ler? foi emitido PARA MIM?
 ```
 
-Aqui não há servidor de autorização: os tokens são uma tabela fixa (`tokensDev` em [http.ts](ts/src/http.ts)). Os passos 1, 2 e 4 são de verdade; o 3 é você passando o token na mão. Trocar a tabela por um servidor de autorização de verdade muda só o verificador (TODO 3): em vez de olhar a tabela, ele valida a assinatura de um JWT.
+Aqui não há servidor de autorização: os tokens são uma tabela fixa (`tokensDev` em [http.ts](ts/src/http.ts)). Os passos 1, 2 e 4 são de verdade; o 3 é você passando o token na mão. Trocar a tabela por um servidor de autorização de verdade muda só o verificador ([auth.ts](ts/src/auth.ts)): em vez de olhar a tabela, ele valida a assinatura de um JWT.
 
 A última pergunta do passo 4 ("foi emitido para mim?") é a que mais se esquece. Sem ela, um servidor MCP malicioso que você conectou no mesmo cliente recebe um token e o reusa contra este servidor (*token passthrough*). Por isso o `AuthInfo` leva `resource`, e o `requireBearerAuth` compara com `expectedResource`.
 
@@ -99,8 +99,8 @@ A última pergunta do passo 4 ("foi emitido para mim?") é a que mais se esquece
 ```ts
 // cliente.ts (SDK)                               // cliente-cru.ts (à mão)
 const c = new Client({ name, version });          const c = new ClienteCru("node", ["src/stdio.ts"]);
-await c.connect(new StdioClientTransport(...));   await c.iniciar();               // TODO 5
-const { tools } = await c.listTools();            const { tools } = await c.requisitar("tools/list");  // TODO 4
+await c.connect(new StdioClientTransport(...));   await c.iniciar();
+const { tools } = await c.listTools();            const { tools } = await c.requisitar("tools/list");
 await c.callTool({ name, arguments });            await c.requisitar("tools/call", { name, arguments });
 ```
 
@@ -122,10 +122,10 @@ Escrever o cru uma vez serve para entender o protocolo. Para usar, o SDK.
 | Onde a tool roda | no processo do agente | em outro processo, talvez outra máquina e outra linguagem |
 | Quem mais usa | ninguém | qualquer host MCP |
 | Custo por chamada | uma chamada de função | uma mensagem JSON-RPC (stdio: ~ms; HTTP: uma ida e volta de rede) |
-| Lista de sensíveis | escrita à mão (`SENSIVEIS`) | lida das anotações do servidor (TODO 6) |
+| Lista de sensíveis | escrita à mão (`SENSIVEIS`) | lida das anotações do servidor |
 | Quando a tool muda | você muda o agente | o servidor muda, e o agente pega na próxima conexão |
 
-Essa última linha é a razão do TODO 6: se as tools podem mudar sem você mexer no agente, uma lista escrita à mão fica velha sem ninguém perceber.
+Essa última linha é a razão de `sensiveis` ler as anotações: se as tools podem mudar sem você mexer no agente, uma lista escrita à mão fica velha sem ninguém perceber.
 
 ## O que foi feito
 
@@ -133,30 +133,33 @@ Essa última linha é a razão do TODO 6: se as tools podem mudar sem você mexe
 modulo-10-mcp/
   ts/                     o servidor MCP e os clientes (TypeScript, Node 24 roda .ts direto)
     src/rag.ts            o RAG visto pelo servidor: interface + cliente HTTP da ponte
-    src/servidor.ts       as 3 primitivas (TODOs 1 e 2; o prompt está pronto)
-    src/auth.ts           o verificador de tokens (TODO 3)
+    src/servidor.ts       as 3 primitivas: tool, resources e prompt
+    src/auth.ts           o verificador de tokens
+    src/chamados.ts       onde a tool abrir_chamado grava (opcional, ligada com MCP_ACOES=1)
     src/stdio.ts          servidor por stdio
     src/http.ts           servidor por HTTP, com Host/Origin, token, escopo e audiência
     src/cliente.ts        cliente com o SDK
-    src/cliente-cru.ts    cliente à mão, JSON-RPC puro (TODOs 4 e 5)
+    src/cliente-cru.ts    cliente à mão, JSON-RPC puro
   py/                     o lado Python
     src/ponte/            a busca do módulo 6 em 3 rotas HTTP (FastAPI)
-    src/agente_mcp/       o agente do módulo 9 com a busca vinda do MCP (TODO 6)
+    src/agente_mcp/       o agente do módulo 9 com a busca vinda do MCP
     tests/servidor_falso.py   um servidor MCP em Python (FastMCP), para comparar com o TS
 ```
 
-| # | Arquivo | O que fazer |
-|---|---|---|
-| 1 | [servidor.ts](ts/src/servidor.ts) | a tool `buscar_documentos`: schemas, anotações, resultado e erro |
-| 2 | [servidor.ts](ts/src/servidor.ts) | os documentos como resources, por template, com lista e autocompletar |
-| 3 | [auth.ts](ts/src/auth.ts) | o verificador de tokens |
-| 4 | [cliente-cru.ts](ts/src/cliente-cru.ts) | `requisitar` e `receber`: casar cada resposta com a requisição pelo `id` |
-| 5 | [cliente-cru.ts](ts/src/cliente-cru.ts) | `iniciar`: o aperto de mão |
-| 6 | [ferramentas.py](py/src/agente_mcp/ferramentas.py) | quem pede aprovação, a partir das anotações MCP |
+Decisões que valem revisar:
 
-Os TODOs 1 a 3 são independentes; 4 vem antes de 5. O 6 é Python e não depende dos outros. `py/tests/test_2_servidor_ts.py` é o teste de integração: Python falando com o servidor TypeScript de verdade. Ele fica verde quando os TODOs 1 e 2 estiverem prontos.
+| Arquivo | Decisão |
+|---|---|
+| [servidor.ts](ts/src/servidor.ts) | Falha na busca volta com `isError: true`, para o modelo reagir. Documento que não existe é erro do protocolo |
+| [servidor.ts](ts/src/servidor.ts) | Os documentos são um template com lista e autocompletar, não um resource por arquivo escrito à mão |
+| [auth.ts](ts/src/auth.ts) | A tabela é consultada com `Object.hasOwn`: sem isso, um token chamado `constructor` acharia algo no protótipo do objeto |
+| [cliente-cru.ts](ts/src/cliente-cru.ts) | Cada resposta é casada com o pedido pelo `id`, porque elas podem chegar fora de ordem |
+| [ferramentas.py](py/src/agente_mcp/ferramentas.py) | Toda tool pede aprovação, menos a que declara `readOnlyHint: true` |
+| [chamados.ts](ts/src/chamados.ts) | Uma fila grava um chamado por vez, para dois pedidos juntos não pegarem o mesmo número |
 
-Por que o agente usa o `create_agent` pronto em vez do grafo do módulo 9: para este módulo não depender dos TODOs de lá.
+`py/tests/test_2_servidor_ts.py` é o teste de integração: Python falando com o servidor TypeScript de verdade.
+
+O agente usa o `create_agent` pronto, e não o grafo do módulo 9, porque aqui o assunto é de onde vêm as tools.
 
 ## Como rodar
 
@@ -225,16 +228,47 @@ Em Settings > Developer > Edit Config (`claude_desktop_config.json`):
 
 Reinicie o Claude Desktop. A tool aparece no ícone de ferramentas, e os documentos, no "+" > rota-norte.
 
-## O que testar
+## Para revisar
 
-1. Rode `node src/cliente-cru.ts --fio "RN-6305"`. Ache no fio: o `initialize`, a versão que o servidor escolheu, as `capabilities` dele e o `id` de cada resposta. Por que o `notifications/initialized` não tem `id`?
-2. Rode `node src/cliente.ts` e `node src/cliente-cru.ts`. Um diz "era modern", o outro "versão 2025-11-25". O mesmo servidor falou as duas. O que mudaria no `http.ts` se ele precisasse guardar uma sessão?
-3. Ponha um `console.log("oi")` dentro do handler da tool em `servidor.ts` e rode o cliente cru. O que acontece? Troque por `console.error`.
-4. Desligue a ponte (Ctrl+C) e peça uma busca pelo Claude Code. O que o modelo faz com o "A busca falhou"? Agora troque o `isError: true` por um `throw` e repita. Qual dos dois o modelo entende melhor?
-5. Com `node src/http.ts` no ar, faça a requisição do passo 1 do fluxo OAuth com `curl -i -X POST http://127.0.0.1:3010/mcp`. Leia o `WWW-Authenticate` e siga o `resource_metadata`. Depois tente `-H "Host: evil.com"`. Por que um servidor que só escuta em 127.0.0.1 ainda precisa conferir o Host?
-6. No TODO 6, as anotações são o **servidor** falando dele mesmo. Acrescente ao `py/tests/servidor_falso.py` uma tool `apagar_tudo` com `readOnlyHint=True` e rode `test_1_sensiveis.py`. O agente pede aprovação? (Depois, desfaça.) Como você protegeria o agente de um servidor que não é seu? (Pista: de quem você confia as anotações, e quem decide isso.)
-7. Mude a `description` da `buscar_documentos` para algo vago ("busca coisas") e faça no Claude Code a mesma pergunta de antes. O modelo ainda chama a tool? Com que termos?
-8. Desafio: acrescente uma tool `abrir_chamado` ao servidor MCP (com `destructiveHint: true`) e tire a local do agente. O que muda na aprovação? E onde o chamado deveria ser gravado: no servidor ou no agente?
+O protocolo foi conferido aqui, com a ponte e os dois servidores no ar. O que depende do modelo (Claude Code, `agente-mcp`) está marcado.
+
+**O que passa pelo fio?** `node src/cliente-cru.ts --fio "RN-6305"`:
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25",...}}
+<- {"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":...,"resources":...,"prompts":...}},...}
+-> {"jsonrpc":"2.0","method":"notifications/initialized"}
+-> {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+```
+
+O `notifications/initialized` não tem `id` porque é um aviso: ninguém vai responder. O `id` existe para casar a resposta com o pedido.
+
+**O mesmo servidor falou duas versões?** Sim. O cliente cru mostra "2025-11-25", e o do SDK, "era modern". Se o `http.ts` precisasse guardar sessão, teria que manter um servidor por `Mcp-Session-Id` na memória, e o balanceador teria que mandar cada cliente sempre para a mesma cópia.
+
+**E um `console.log` no servidor stdio?** Ele escreve no canal do protocolo, e o cliente recebe uma linha que não é JSON. O `console.error` vai para o stderr e não atrapalha.
+
+**A ponte caiu. O que o modelo vê?** "A busca falhou: ...", como resultado da tool. Ele pode avisar a pessoa ou tentar de novo. (Reação do modelo: não medida.)
+
+**Um servidor que só escuta em 127.0.0.1 precisa conferir o Host?** Precisa. Uma página aberta no seu navegador pode apontar o próprio domínio para 127.0.0.1 (*DNS rebinding*) e falar com o servidor. Medido:
+
+| Requisição | Resposta |
+|---|---|
+| `curl -i -X POST localhost:3010/mcp` | `401`, com `resource_metadata` e `scope="rag:ler"` no `WWW-Authenticate` |
+| a mesma, com `-H "Host: evil.com"` | `403 Invalid Host: evil.com`, antes de olhar o token |
+
+No `resource_metadata`, `authorization_servers` vem vazio: aqui ninguém emite tokens. Num servidor de verdade, é ali que o cliente descobre onde fazer login.
+
+**Uma tool `apagar_tudo` com `readOnlyHint=True` pede aprovação?** Não, e esse é o limite das anotações: é o **servidor** falando dele mesmo. Para um servidor que não é seu, a lista do que roda sem pedir tem que ser sua, escrita no agente e revisada quando o servidor muda.
+
+**E uma `description` vaga?** É o mesmo problema do módulo 2, só que agora em todos os hosts de uma vez. Ela é a única coisa que o modelo sabe da tool.
+
+### A tool `abrir_chamado` no servidor
+
+Com `MCP_ACOES=1`, o servidor stdio oferece também uma tool que **muda** alguma coisa (`destructiveHint: true`), e o agente troca a local por ela.
+
+- **A gravação fica no servidor.** Se cada agente gravasse o seu, haveria dois CH-0001.
+- **A aprovação fica no host.** Só ele tem uma pessoa para perguntar. Como a tool não declara `readOnlyHint`, ela pede aprovação sem ninguém mexer no agente.
+- **Desligada por padrão**: quem conecta só para buscar não ganha uma ação de brinde.
 
 ## Próximo passo
 

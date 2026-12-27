@@ -130,8 +130,6 @@ def main() -> None:
             rodar(grafo, args.pergunta, args.thread)
     except (EOFError, KeyboardInterrupt):
         print("\nparado. Rode de novo com a mesma --thread para continuar de onde parou.")
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except TypeError as erro:
         if "authentication" not in str(erro):
             raise

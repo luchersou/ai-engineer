@@ -36,7 +36,5 @@ def test_resposta_cortada_ainda_tem_tokens():
     [delta("Ol")],  # conexao caiu
 ])
 def test_falha_nao_vira_resposta(eventos):
-    with pytest.raises(RuntimeError) as erro:
+    with pytest.raises(RuntimeError):
         openai_api.gerar(cliente_openai(eventos), "oi", "gpt", lambda _: None)
-    # NotImplementedError e filho de RuntimeError; sem isto o TODO vazio passaria.
-    assert not isinstance(erro.value, NotImplementedError)

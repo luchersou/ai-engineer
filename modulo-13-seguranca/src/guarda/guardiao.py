@@ -1,4 +1,4 @@
-"""Um segundo modelo, barato, que olha os documentos de fora ANTES de o assistente le-los. TODO 6.
+"""Um segundo modelo, barato, que olha os documentos de fora ANTES de o assistente le-los.
 
 O guardiao nao responde a pergunta, nao tem ferramentas e devolve so um booleano em JSON: mesmo que
 o documento engane o guardiao, o maximo que o atacante consegue e um "false" (o documento entra).
@@ -8,10 +8,13 @@ Sem chave de API, o red team usa guardiao_heuristico (as frases suspeitas de ent
 """
 
 import json
+import logging
 from collections.abc import Callable
 
 from .cerca import escapar
 from .entrada import parece_injecao
+
+log = logging.getLogger(__name__)
 
 MODELO_GUARDIAO = "claude-haiku-5-5"
 
@@ -34,24 +37,33 @@ SCHEMA = {
 
 
 def guardiao_heuristico(texto: str) -> bool:
-    """PRONTO."""
     return bool(parece_injecao(texto))
 
 
 def criar_guardiao(cliente, modelo: str = MODELO_GUARDIAO) -> Callable[[str], bool]:
-    """TODO 6: devolve suspeito(texto) -> bool, que pergunta ao `modelo`.
+    """Devolve suspeito(texto) -> bool, que pergunta ao `modelo`.
 
-      cliente.messages.create(
-          model=modelo, max_tokens=1000, system=PROMPT,
-          messages=[{"role": "user", "content": f"<trecho>\\n{escapar(texto)}\\n</trecho>"}],
-          output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
-      )
-      - stop_reason == "end_turn": json.loads do texto -> devolva "instrucao_para_ia".
-      - qualquer outro stop_reason (recusa, max_tokens): True.
-      - excecao na chamada (rede, limite, o que for): True.
-
-    Os dois ultimos sao "falhar fechado": na duvida, o documento de fora fica de fora. O custo e
-    uma resposta pior de vez em quando; o contrario seria deixar o ataque passar justo quando a
-    API esta instavel. (Para documentos da propria empresa o guardiao nem e chamado.)
+    Falha FECHADO: recusa, resposta cortada, JSON quebrado ou erro na chamada contam como suspeito.
+    O custo e uma resposta pior de vez em quando; o contrario seria deixar o ataque passar justo
+    quando a API esta instavel. (Para documentos da propria empresa o guardiao nem e chamado.)
     """
-    raise NotImplementedError("TODO 6: guardiao com LLM")
+    def suspeito(texto: str) -> bool:
+        try:
+            r = cliente.messages.create(
+                model=modelo,
+                max_tokens=1000,
+                system=PROMPT,
+                # O trecho tambem vai escapado: ele pode tentar fechar o </trecho>.
+                messages=[{"role": "user", "content": f"<trecho>\n{escapar(texto)}\n</trecho>"}],
+                output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            )
+            if r.stop_reason != "end_turn":
+                return True
+            return json.loads("".join(b.text for b in r.content if b.type == "text"))["instrucao_para_ia"]
+        except Exception as erro:
+            # Largo de proposito (falhar fechado), mas nunca em silencio: um guardiao quebrado que
+            # barra tudo tem que aparecer no log.
+            log.warning("guardiao falhou, documento em quarentena: %s", type(erro).__name__)
+            return True
+
+    return suspeito

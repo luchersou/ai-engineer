@@ -1,4 +1,4 @@
-"""A mesma busca no Qdrant e no Chroma, PRONTA, para comparar com o seu banco.py.
+"""A mesma busca no Qdrant e no Chroma, para comparar com o banco.py.
 
 Os dois rodam aqui dentro do processo, sem Docker. Serve para comparar a API e os
 resultados, NAO a velocidade: o Qdrant em memoria e um modo de testes, sem indice HNSW.

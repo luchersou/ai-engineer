@@ -1,6 +1,6 @@
 """Server-Sent Events: o formato do streaming para o navegador (ou para o curl).
 
-No modulo 0 voce LEU um stream SSE da API da Anthropic. Aqui a API e voce: cada evento e
+No modulo 0 o codigo LIA um stream SSE da API da Anthropic. Aqui ele escreve: cada evento e
 
     event: texto
     data: {"texto": "Segundo a fonte"}
@@ -18,24 +18,29 @@ from .servico import Fim, Fontes
 
 
 def evento(nome: str, dados: dict) -> str:
-    """TODO 6 (parte 1): "event: {nome}\\ndata: {json}\\n\\n". JSON com ensure_ascii=False
-    (acentos legiveis no curl; o SSE e UTF-8)."""
-    raise NotImplementedError("TODO 6: formato de um evento SSE")
+    # ensure_ascii=False: acentos legiveis no curl (o SSE e UTF-8).
+    return f"event: {nome}\ndata: {json.dumps(dados, ensure_ascii=False)}\n\n"
 
 
 def transmitir(eventos: Iterator) -> Iterator[str]:
-    """TODO 6 (parte 2): converte os eventos do servico em eventos SSE.
+    """Converte os eventos do servico em eventos SSE.
 
-      Fontes(referencias) -> evento("fontes", {"fontes": referencias})
-      Texto(texto)        -> evento("texto", {"texto": texto})
-      Fim(...)            -> evento("fim", asdict(fim))
-
-    E os erros. Quando o primeiro evento sai, a resposta HTTP ja foi enviada com status 200: nao da
-    mais para responder 503. O erro tem que virar um EVENTO, para o cliente saber que acabou mal:
-      - SemProvedor ou ErroProvedor: evento("erro", {"mensagem": "Nenhum provedor conseguiu responder agora."})
-        e termine normalmente (e falha conhecida, ja registrada nas metricas e no trace).
-      - Qualquer outra excecao: evento("erro", {"mensagem": "Erro interno."}) e depois `raise`.
-        Nao mande str(erro) para o cliente (pode ter caminho de arquivo, chave, SQL), e nao engula
-        o bug: o raise faz ele aparecer no log e no trace.
+    Quando o primeiro evento sai, a resposta HTTP ja foi enviada com status 200: nao da mais para
+    responder 503. O erro tem que virar um EVENTO, para o cliente saber que acabou mal.
     """
-    raise NotImplementedError("TODO 6: eventos do servico -> SSE")
+    try:
+        for ev in eventos:
+            if isinstance(ev, Fontes):
+                yield evento("fontes", {"fontes": ev.referencias})
+            elif isinstance(ev, Texto):
+                yield evento("texto", {"texto": ev.texto})
+            elif isinstance(ev, Fim):
+                yield evento("fim", asdict(ev))
+    except (SemProvedor, ErroProvedor):
+        # Falha conhecida, ja registrada nas metricas e no trace: termina normalmente.
+        yield evento("erro", {"mensagem": "Nenhum provedor conseguiu responder agora."})
+    except Exception:
+        # Nada de str(erro) para o cliente: pode ter caminho de arquivo, chave, SQL. E o raise nao
+        # deixa o bug sumir: ele aparece no log.
+        yield evento("erro", {"mensagem": "Erro interno."})
+        raise

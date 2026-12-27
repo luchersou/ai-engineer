@@ -1,4 +1,4 @@
-"""Qual chunking acha mais respostas? Sem chave e sem Docker. Precisa dos TODOs 1 e 2.
+"""Qual chunking acha mais respostas? Sem chave e sem Docker.
 
 Para cada pergunta de dados/perguntas.json sabemos um trecho que tem a resposta.
 Acerto@k = fracao das perguntas em que esse trecho esta em algum dos k primeiros chunks.
@@ -47,11 +47,7 @@ configuracoes = {
 print(f"{len(casos)} perguntas\n")
 print(f"{'chunking':<24} {'chunks':>6} {'acerto@1':>9} {'acerto@4':>9} {'contexto':>10}")
 for nome, chunker in configuracoes.items():
-    try:
-        trechos = criar_trechos(paginas, chunker)
-    except NotImplementedError as erro:
-        print(f"{nome:<24} {erro}")
-        continue
+    trechos = criar_trechos(paginas, chunker)
     similaridades = consultas @ embedder.documentos([t.texto for t in trechos]).T
     ordem = np.argsort(-similaridades, axis=1)
     # Posicao do primeiro chunk que contem a resposta (0 = primeiro lugar).

@@ -1,5 +1,5 @@
 /**
- * TODO 3: o verificador de tokens, e o servidor HTTP inteiro em volta dele.
+ * O verificador de tokens, e o servidor HTTP inteiro em volta dele.
  *
  * Nenhuma porta e aberta: o cliente do SDK manda as requisicoes direto para a funcao `fetch` do app.
  */

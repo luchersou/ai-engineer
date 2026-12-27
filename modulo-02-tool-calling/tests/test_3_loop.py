@@ -1,5 +1,3 @@
-"""Precisa do TODO 2 pronto, porque o loop executa tools de verdade."""
-
 import pytest
 from falsos import ClienteFalso, pede, resposta, texto, tool
 

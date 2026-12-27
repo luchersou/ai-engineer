@@ -1,4 +1,4 @@
-"""As tools do agente. PRONTO.
+"""As tools do agente.
 
 Duas familias:
 - Pesquisa: le, nao muda nada. Pode rodar sem pedir.

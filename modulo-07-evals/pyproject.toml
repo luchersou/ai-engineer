@@ -13,7 +13,7 @@ dependencies = [
 evals = "evals.cli:main"
 
 # O RAG avaliado e o do modulo 6, que tem as configuracoes dos modulos 4, 5 e a avancada.
-# `editable`: o TODO que voce resolver la aparece aqui na hora, sem reinstalar.
+# `editable`: uma mudanca la aparece aqui na hora, sem reinstalar.
 [tool.uv.sources]
 rag = { path = "../modulo-06-rag-avancado", editable = true }
 

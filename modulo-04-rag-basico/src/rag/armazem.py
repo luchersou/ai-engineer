@@ -1,7 +1,4 @@
-"""Etapas 4 e 5, indexacao e retrieval, com pgvector. PRONTO.
-
-Atencao: contem uma solucao do TODO 4 do modulo 3.
-"""
+"""Etapas 4 e 5, indexacao e retrieval, com pgvector (a mesma busca do modulo 3)."""
 
 import os
 

@@ -1,4 +1,4 @@
-"""A Lambda. O API Gateway chama `handler(event, context)` a cada requisicao. TODO 4.
+"""A Lambda. O API Gateway chama `handler(event, context)` a cada requisicao.
 
 Configuracao por variaveis de ambiente (o CDK preenche):
   INDICE     s3://bucket/indice/rag.npz (ou um caminho local)
@@ -43,7 +43,7 @@ _DEPS: Dependencias | None = None
 
 
 def dependencias() -> Dependencias:
-    """PRONTO. Monta tudo UMA vez por container (fora do caminho de cada requisicao).
+    """Monta tudo UMA vez por container (fora do caminho de cada requisicao).
 
     Clientes do boto3 e o indice ficam em variavel global: o cold start paga, as requisicoes
     seguintes no mesmo container reaproveitam.
@@ -69,13 +69,13 @@ def dependencias() -> Dependencias:
 
 
 def usar(deps: Dependencias | None) -> None:
-    """PRONTO. Para os testes: troca as dependencias (None volta a montar do ambiente)."""
+    """Para os testes: troca as dependencias (None volta a montar do ambiente)."""
     global _DEPS
     _DEPS = deps
 
 
 def resposta(status: int, dados: dict) -> dict:
-    """PRONTO. O formato que o API Gateway (HTTP API, payload 2.0) espera de volta."""
+    """O formato que o API Gateway (HTTP API, payload 2.0) espera de volta."""
     return {
         "statusCode": status,
         "headers": {"content-type": "application/json; charset=utf-8"},
@@ -84,30 +84,52 @@ def resposta(status: int, dados: dict) -> dict:
 
 
 def registrar(**campos) -> None:
-    """PRONTO. Uma linha JSON por requisicao: o CloudWatch Logs Insights consulta por campo
+    """Uma linha JSON por requisicao: o CloudWatch Logs Insights consulta por campo
     (ex.: stats sum(entrada), sum(saida) by modelo). E a metrica barata, sem Prometheus."""
     print(json.dumps(campos, ensure_ascii=False))
 
 
+def ler_pergunta(event: dict) -> str:
+    """A pergunta do corpo. Levanta ValueError, com a mensagem para o cliente, se nao servir."""
+    corpo = event.get("body") or ""
+    try:
+        if event.get("isBase64Encoded"):  # o API Gateway decide pelo tipo de conteudo
+            corpo = base64.b64decode(corpo)
+        dados = json.loads(corpo)
+    except ValueError:  # JSON, base64 ou UTF-8 invalido: os tres sao ValueError
+        raise ValueError("o corpo precisa ser JSON") from None
+    pergunta = dados.get("pergunta") if isinstance(dados, dict) else None
+    if not isinstance(pergunta, str) or not pergunta.strip():
+        raise ValueError('mande {"pergunta": "..."}')
+    if len(pergunta) > LIMITE:
+        raise ValueError(f"pergunta com mais de {LIMITE} caracteres")
+    return pergunta
+
+
 def handler(event: dict, context) -> dict:
-    """TODO 4: trata uma requisicao do API Gateway.
+    """Trata uma requisicao do API Gateway (HTTP API, payload 2.0).
 
-    O evento (HTTP API, payload 2.0) traz, entre muitas outras coisas:
-      event["requestContext"]["http"]["method"]   "POST", "GET"
-      event["requestContext"]["http"]["path"]     "/perguntar"
-      event.get("body")                           texto (ou None)
-      event.get("isBase64Encoded")                se True, o body vem em base64: decodifique
-
-    Rotas:
-      GET  /saude      -> 200 {"ok": true, "modelo": deps.modelo}
-      POST /perguntar  -> corpo JSON {"pergunta": "..."}
-                          JSON invalido, sem "pergunta", nao-texto, vazia ou > LIMITE -> 400 {"erro": "..."}
-                          ok -> 200 asdict(responder(pergunta, deps.indice, deps.embedder, deps.gerar))
-                          bedrock.ErroProvedor -> 503 {"erro": str(erro)}
-      qualquer outra   -> 404 {"erro": "rota nao encontrada"}
-
-    Use dependencias() (so quando precisar: o 404 e o 400 nao devem carregar o indice) e
-    resposta(status, dados). Num POST /perguntar que respondeu, chame registrar(...) com pelo
-    menos modelo, entrada, saida e segundos (o tempo do responder).
+    dependencias() so e chamada nas rotas que precisam: 404 e 400 nao carregam o indice.
     """
-    raise NotImplementedError("TODO 4: handler da Lambda")
+    http = event["requestContext"]["http"]
+    rota = (http["method"], http["path"])
+    if rota == ("GET", "/saude"):
+        return resposta(200, {"ok": True, "modelo": dependencias().modelo})
+    if rota != ("POST", "/perguntar"):
+        return resposta(404, {"erro": "rota nao encontrada"})
+
+    try:
+        pergunta = ler_pergunta(event)
+    except ValueError as erro:
+        return resposta(400, {"erro": str(erro)})
+
+    deps = dependencias()
+    inicio = time.perf_counter()
+    try:
+        r = responder(pergunta, deps.indice, deps.embedder, deps.gerar)
+    except bedrock.ErroProvedor as erro:
+        registrar(modelo=deps.modelo, erro=str(erro))
+        return resposta(503, {"erro": str(erro)})
+    # A pergunta NAO vai para o log: pode ter dado pessoal, e o log fica guardado.
+    registrar(modelo=r.modelo, entrada=r.entrada, saida=r.saida, segundos=round(time.perf_counter() - inicio, 3))
+    return resposta(200, asdict(r))

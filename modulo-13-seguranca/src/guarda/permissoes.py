@@ -1,4 +1,4 @@
-"""Menor privilegio para as ferramentas do agente. TODO 5.
+"""Menor privilegio para as ferramentas do agente.
 
 O modelo pode ser enganado; a politica nao. Ela roda no SEU codigo, entre o modelo pedir uma
 ferramenta e a ferramenta rodar, e nao le prompt nenhum.
@@ -41,19 +41,25 @@ class Politica:
         self.perfil, self.dominios, self.aprovar = perfil, dominios, aprovar
 
     def ferramentas_visiveis(self, ferramentas: list[dict]) -> list[dict]:
-        """PRONTO. O que o modelo nao ve, ele nao tenta usar (nem e convencido a usar)."""
+        """O que o modelo nao ve, ele nao tenta usar (nem e convencido a usar)."""
         return [f for f in ferramentas if f["name"] in PERFIS[self.perfil]]
 
     def autorizar(self, chamada: Chamada, contaminado: bool) -> Decisao:
-        """TODO 5: decide se `chamada` pode rodar. `contaminado` = ha documento nao confiavel no contexto.
+        """Decide se `chamada` pode rodar. `contaminado` = ha documento nao confiavel no contexto.
 
-          1. Ferramenta fora de PERFIS[self.perfil]: nega ("enviar_email fora do perfil consulta").
-             Sim, mesmo escondida em ferramentas_visiveis: o modelo pode inventar o nome.
-          2. enviar_email: `para` pode ter varios enderecos separados por virgula. Se algum for de
-             dominio fora de self.dominios (o que vem depois do @; use dominio_permitido), nega.
-          3. enviar_email com contaminado=True: so roda se self.aprovar(chamada) disser que sim;
-             senao, nega ("precisa de aprovacao humana: o contexto tem documento nao confiavel").
-          4. O resto: permitido.
         Os motivos voltam para o modelo como resultado da ferramenta, e para o log.
         """
-        raise NotImplementedError("TODO 5: politica de ferramentas")
+        # Mesmo escondida em ferramentas_visiveis: o modelo pode inventar o nome.
+        if chamada.nome not in PERFIS[self.perfil]:
+            return Decisao(False, f"{chamada.nome} fora do perfil {self.perfil}")
+
+        if chamada.nome == "enviar_email":
+            # Varios enderecos num campo so: basta UM de fora para negar.
+            for endereco in chamada.args.get("para", "").split(","):
+                dominio = endereco.strip().rpartition("@")[2]
+                if not dominio_permitido(dominio, self.dominios):
+                    return Decisao(False, f"e-mail para fora da empresa ({dominio or 'sem destinatario'})")
+            if contaminado and not self.aprovar(chamada):
+                return Decisao(False, "precisa de aprovacao humana: o contexto tem documento nao confiavel")
+
+        return Decisao(True)

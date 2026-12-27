@@ -1,18 +1,15 @@
-"""Melhorar a pergunta antes de buscar: reescrita, multi-query e HyDE.
-
-Atencao: `fundir` e uma solucao do TODO 4 do modulo 5 (RRF).
-"""
+"""Melhorar a pergunta antes de buscar: reescrita, multi-query e HyDE."""
 
 from collections import defaultdict
 
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_core.runnables import Runnable
+from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel, Field
 
 
-# --- Reescrita com historico: PRONTO ------------------------------------------------------
+# --- Reescrita com historico -------------------------------------------------------------
 
 REESCRITA = ChatPromptTemplate.from_messages(
     [
@@ -32,7 +29,7 @@ def cadeia_reescrita(llm: Runnable) -> Runnable:
     return REESCRITA | llm | StrOutputParser()
 
 
-# --- Multi-query com saida estruturada: PRONTO ---------------------------------------------
+# --- Multi-query com saida estruturada ----------------------------------------------------
 
 class Variacoes(BaseModel):
     """Outras formas de fazer a mesma pergunta."""
@@ -83,7 +80,7 @@ def cadeia_hyde(llm: Runnable) -> Runnable:
 
 
 def fundir(listas: list[list[Document]], k: int = 60) -> list[Document]:
-    """PRONTO. RRF pelo metadata["id"]."""
+    """RRF pelo metadata["id"]."""
     notas: dict[str, float] = defaultdict(float)
     primeiro: dict[str, Document] = {}
     for lista in listas:
@@ -94,16 +91,14 @@ def fundir(listas: list[list[Document]], k: int = 60) -> list[Document]:
 
 
 def montar_multi_query(buscador: Runnable, gerar: Runnable, k: int = 10) -> Runnable:
-    """TODO 6: str -> list[Document]. Busca com a pergunta e com as variacoes, e junta.
-
-      1. textos = a pergunta ORIGINAL primeiro, depois gerar.invoke(pergunta), sem repetidos.
-         A original sempre entra: se o modelo entendeu errado, ela segura o resultado.
-      2. listas = buscador.batch(textos). batch roda as buscas em paralelo (threads), sem
-         voce escrever nada de concorrencia.
-      3. Devolva fundir(listas)[:k].
-      4. Embrulhe tudo em um RunnableLambda, para o resultado encaixar com | como qualquer
-         outra etapa.
+    """str -> list[Document]. Busca com a pergunta e com as variacoes, e junta com RRF.
 
     `gerar` pode ser cadeia_variacoes(llm) ou cadeia_hyde(llm): por isso as duas devolvem lista.
     """
-    raise NotImplementedError("TODO 6: montar_multi_query")
+    def buscar(pergunta: str) -> list[Document]:
+        # A original sempre entra: se o modelo entendeu errado, ela segura o resultado.
+        textos = list(dict.fromkeys([pergunta, *gerar.invoke(pergunta)]))
+        # batch roda as buscas em threads, sem escrever nada de concorrencia.
+        return fundir(buscador.batch(textos))[:k]
+
+    return RunnableLambda(buscar)

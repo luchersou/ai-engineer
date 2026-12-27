@@ -1,4 +1,4 @@
-/** TODO 2: cada documento como um resource. */
+/** Cada documento como um resource. */
 
 import { ProtocolError } from "@modelcontextprotocol/client";
 import { expect, test } from "vitest";

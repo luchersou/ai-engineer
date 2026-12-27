@@ -54,7 +54,7 @@ class Provedor:
     gerar: Gerador  # gerar(system, mensagens)
 
 
-# --- Os tres provedores. PRONTOS. ------------------------------------------------------------
+# --- Os tres provedores ----------------------------------------------------------------------
 
 def anthropic_(modelo: str, cliente=None) -> Provedor:
     import anthropic
@@ -143,7 +143,7 @@ def criar(especificacao: str) -> list[Provedor]:
     return saida
 
 
-# --- TODO ----------------------------------------------------------------------------------
+# --- Fallback ------------------------------------------------------------------------------
 
 def gerar_com_fallback(
     provedores: list[Provedor],
@@ -151,19 +151,24 @@ def gerar_com_fallback(
     mensagens: list[dict],
     ao_falhar: Callable[[str, ErroProvedor], None] = lambda nome, erro: None,
 ) -> Iterator[Texto | Uso]:
-    """TODO 3: tenta cada provedor na ordem, e passa adiante o que ele gerar.
+    """Tenta cada provedor na ordem, e passa adiante o que ele gerar.
 
-      - Para cada provedor: repasse (yield) cada evento de provedor.gerar(system, mensagens).
-        Terminou sem erro: pare (return). Os outros nem sao chamados.
-      - ErroProvedor ANTES do primeiro Texto: chame ao_falhar(provedor.nome, erro) e tente o proximo.
-      - ErroProvedor DEPOIS de algum Texto ja ter saido: levante de novo (raise). A pessoa ja leu
-        metade de uma resposta; emendar o comeco de OUTRA resposta, de outro modelo, seria pior
-        do que admitir o erro.
-      - Qualquer outra excecao: deixe subir, sem tentar o proximo. E bug, e o fallback esconderia.
-      - Todos falharam: levante SemProvedor com os motivos, ex.:
-          SemProvedor("anthropic:claude-opus-5-5: anthropic: RateLimitError; ollama:llama3.2: ...")
-
-    Repare que o fallback so funciona porque todo provedor tem a mesma "cara" (Texto, Uso,
-    ErroProvedor). Sem essa padronizacao, cada troca de provedor seria um if no meio do servico.
+    So funciona porque todo provedor tem a mesma "cara" (Texto, Uso, ErroProvedor). Sem essa
+    padronizacao, cada troca de provedor seria um if no meio do servico.
     """
-    raise NotImplementedError("TODO 3: fallback entre provedores")
+    motivos = []
+    for provedor in provedores:
+        comecou = False
+        try:
+            for ev in provedor.gerar(system, mensagens):
+                comecou = comecou or isinstance(ev, Texto)
+                yield ev
+            return
+        except ErroProvedor as erro:  # so ele: qualquer outra excecao e bug, e o fallback o esconderia
+            if comecou:
+                # A pessoa ja leu metade de uma resposta. Emendar o comeco de OUTRA, de outro modelo,
+                # seria pior do que admitir o erro.
+                raise
+            ao_falhar(provedor.nome, erro)
+            motivos.append(f"{provedor.nome}: {erro}")
+    raise SemProvedor("; ".join(motivos))

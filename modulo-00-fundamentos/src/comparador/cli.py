@@ -15,10 +15,7 @@ def mostrar_pedaco(texto: str) -> None:
 def formatar_custo(r: Resposta) -> str:
     if r.provedor == "ollama":
         return "local"
-    try:
-        custo = calcular_custo(r.modelo, r.tokens_entrada, r.tokens_saida)
-    except NotImplementedError:
-        return "TODO 1"
+    custo = calcular_custo(r.modelo, r.tokens_entrada, r.tokens_saida)
     return "?" if custo is None else f"US$ {custo:.6f}"
 
 

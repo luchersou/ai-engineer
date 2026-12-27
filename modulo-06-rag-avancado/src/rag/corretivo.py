@@ -30,18 +30,20 @@ def buscar_corretivo(
     pergunta: str,
     corte: float = CORTE,
 ) -> Busca:
-    """TODO 3: implemente.
-
-      1. classificar(pergunta) devolve pares (trecho, nota), do melhor para o pior. Fique so
-         com os de nota >= corte. Sobrou algum? Devolva Busca(trechos, "direto").
-      2. Nenhum: se houver `reformular`, refaca a pergunta UMA vez e classifique de novo.
-         Achou? Busca(trechos, "reformulado").
-      3. Ainda nada, ou sem `reformular`: Busca([], "sem_resposta").
+    """Fica so com o que passa do corte; se nada passar, reformula UMA vez; senao, desiste.
 
     Ate o modulo 5, a busca sempre entregava k trechos, mesmo inuteis. Contexto ruim e um
     convite para o modelo inventar.
     """
-    raise NotImplementedError("TODO 3: buscar_corretivo")
+    def relevantes(texto: str) -> list[Trecho]:
+        return [t for t, nota in classificar(texto) if nota >= corte]
+
+    if trechos := relevantes(pergunta):
+        return Busca(trechos, "direto")
+    # Uma vez so: cada tentativa custa uma chamada ao modelo e outra busca inteira.
+    if reformular and (trechos := relevantes(reformular(pergunta))):
+        return Busca(trechos, "reformulado")
+    return Busca([], "sem_resposta")
 
 
 @dataclass
@@ -55,13 +57,17 @@ def gerar_com_autocritica(
     criticar: Callable[[str], Critica],
     max_tentativas: int = 2,
 ) -> str:
-    """TODO 4: implemente.
+    """Gera, confere se as fontes sustentam a resposta e, se nao, corrige com a critica em maos.
 
-      - gerar(None) escreve a primeira resposta. criticar(resposta) diz se as fontes a sustentam.
-      - Sustentada: devolva. Se nao, chame gerar(critica.problema), para a nova versao
-        saber o que corrigir, e critique de novo.
-      - Esgotou max_tentativas (contando a primeira): devolva NAO_SEI. Uma resposta
-        reprovada nunca chega ao usuario.
-      - Se a resposta for NAO_SEI, devolva direto, sem criticar: nao ha o que conferir.
+    Uma resposta reprovada nunca chega ao usuario: esgotadas as tentativas, devolve NAO_SEI.
     """
-    raise NotImplementedError("TODO 4: gerar_com_autocritica")
+    problema: str | None = None
+    for _ in range(max_tentativas):
+        resposta = gerar(problema)
+        if resposta == NAO_SEI:
+            return resposta  # nao ha afirmacao para conferir
+        critica = criticar(resposta)
+        if critica.sustentada:
+            return resposta
+        problema = critica.problema  # a proxima versao sabe o que corrigir
+    return NAO_SEI

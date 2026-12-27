@@ -1,4 +1,4 @@
-"""Ja passa: corpus, datasets, lotes, avaliacao, inicio do LoRA e formato do SFT."""
+"""A base: corpus, datasets, lotes, avaliacao, inicio do LoRA e formato do SFT."""
 
 import random
 

@@ -1,4 +1,4 @@
-"""TODO 4: as metricas de uma resposta."""
+"""As metricas de uma resposta."""
 
 import pytest
 from fastapi.testclient import TestClient

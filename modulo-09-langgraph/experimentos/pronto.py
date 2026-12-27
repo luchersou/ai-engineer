@@ -1,6 +1,6 @@
 """O mesmo agente, com as pecas prontas do LangChain: create_agent + HumanInTheLoopMiddleware.
 
-Roda com chave. Compare o resultado e o codigo com o seu montar_agente (TODO 3).
+Roda com chave. Compare o resultado e o codigo com o montar_agente (agente.py).
 
 Uso: uv run python experimentos/pronto.py "RN-6305 travou meu pedido. Abra um chamado para a equipe certa."
 """

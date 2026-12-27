@@ -1,4 +1,4 @@
-/** TODO 5: o aperto de mao. */
+/** O aperto de mao. */
 
 import { fileURLToPath } from "node:url";
 

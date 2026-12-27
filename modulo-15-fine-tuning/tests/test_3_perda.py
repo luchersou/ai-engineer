@@ -1,4 +1,4 @@
-"""TODO 3: perda_contrastiva (e o laco de treino, que depende dela)."""
+"""perda_contrastiva (e o laco de treino, que depende dela)."""
 
 import math
 

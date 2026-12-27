@@ -1,4 +1,4 @@
-"""TODO 4: LoRALinear.forward e fundir."""
+"""LoRALinear.forward e fundir."""
 
 import torch
 from torch import nn

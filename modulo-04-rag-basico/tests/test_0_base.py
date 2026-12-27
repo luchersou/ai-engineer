@@ -1,4 +1,4 @@
-"""Ja passa: leitores e armazem. O ultimo teste precisa do Docker."""
+"""Leitores e armazem. O ultimo teste precisa do Docker."""
 
 from pathlib import Path
 

@@ -20,7 +20,7 @@ IGNORAR = -100  # o valor que o cross_entropy do PyTorch pula (ignore_index)
 
 
 def para_mensagens(pergunta: str, fonte: str, resposta: str) -> dict:
-    """PRONTO. Um exemplo no formato de chat que quase todo treinador aceita (JSONL, um por linha)."""
+    """Um exemplo no formato de chat que quase todo treinador aceita (JSONL, um por linha)."""
     return {
         "messages": [
             {"role": "system", "content": SYSTEM},
@@ -31,7 +31,7 @@ def para_mensagens(pergunta: str, fonte: str, resposta: str) -> dict:
 
 
 def montar_dataset(perguntas: list[Pergunta], trechos: list[Trecho]) -> list[dict]:
-    """PRONTO, usa o TODO 1. Dois exemplos por pergunta:
+    """Dois exemplos por pergunta:
 
       - com o trecho certo -> a resposta de referencia
       - com o hard negative -> "Nao encontrei". Sem estes, o modelo aprende que a fonte SEMPRE
@@ -45,7 +45,7 @@ def montar_dataset(perguntas: list[Pergunta], trechos: list[Trecho]) -> list[dic
 
 
 def renderizar(mensagem: dict) -> tuple[str, str]:
-    """PRONTO. O "chat template": (cabecalho, corpo) de uma mensagem.
+    """O "chat template": (cabecalho, corpo) de uma mensagem.
 
     Cada familia de modelo tem o seu (o do Llama usa <|start_header_id|>, o do Qwen usa
     <|im_start|>). Treinar com um template e usar com outro estraga o modelo em silencio. Na
@@ -56,15 +56,10 @@ def renderizar(mensagem: dict) -> tuple[str, str]:
 
 
 def mascara_de_perda(mensagens: list[dict], tokenizar: Callable[[str], list[int]]) -> tuple[list[int], list[int]]:
-    """TODO 6: (ids, rotulos) de uma conversa, com perda so no que o assistente escreve.
-
-      - Para cada mensagem, `cabecalho, corpo = renderizar(m)`; tokenize os dois SEPARADOS.
-      - `ids`: todos os tokens, na ordem (cabecalho, corpo, cabecalho, corpo...).
-      - `rotulos`: do mesmo tamanho. Nos tokens do corpo do "assistant", o proprio token.
-        Em todo o resto (system, user e TODOS os cabecalhos, inclusive o do assistant): IGNORAR.
+    """(ids, rotulos) de uma conversa, com perda so no que o assistente escreve.
 
     Por que mascarar? Sem mascara, o modelo tambem e treinado a escrever o system e a pergunta
-    do usuario, e metade do sinal vai para decorar o prompt (aqui, o trecho inteiro da fonte).
+    do usuario, e a maior parte do sinal vai para decorar o prompt (aqui, o trecho da fonte).
 
     Por que o cabecalho do assistant fica de fora? Quem escreve "<|assistant|>" e o codigo que
     chama o modelo, nao o modelo. Ja o "<|fim|>" do corpo entra: e assim que ele aprende a parar.
@@ -72,7 +67,14 @@ def mascara_de_perda(mensagens: list[dict], tokenizar: Callable[[str], list[int]
     (Os treinadores deslocam os rotulos uma posicao, para prever o PROXIMO token. Isso e feito
     dentro do modelo; aqui o rotulo de cada posicao e o proprio token.)
     """
-    raise NotImplementedError("TODO 6: mascara_de_perda")
+    ids, rotulos = [], []
+    for m in mensagens:
+        # Separados: tokenizados juntos, um token poderia cair metade no cabecalho, metade no corpo.
+        cabecalho, corpo = (tokenizar(parte) for parte in renderizar(m))
+        ids += cabecalho + corpo
+        rotulos += [IGNORAR] * len(cabecalho)
+        rotulos += corpo if m["role"] == "assistant" else [IGNORAR] * len(corpo)
+    return ids, rotulos
 
 
 def gravar_jsonl(exemplos: list[dict], caminho: Path) -> None:

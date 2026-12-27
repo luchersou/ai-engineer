@@ -1,4 +1,4 @@
-"""Trabalho de bastidor: extrair o que vale lembrar e resumir o que saiu da janela. PRONTO.
+"""Trabalho de bastidor: extrair o que vale lembrar e resumir o que saiu da janela.
 
 Os dois usam o modelo barato e um prompt proprio. Nao tentam aproveitar o cache da conversa:
 o prefixo e outro (outro modelo, outro system), entao nao haveria o que reaproveitar.

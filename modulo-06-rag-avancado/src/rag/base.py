@@ -1,7 +1,4 @@
-"""O que vem dos modulos anteriores: leitores, chunking, BM25, RRF e modelos locais. PRONTO.
-
-Atencao: contem solucoes dos TODOs 1, 3 e 4 do modulo 5.
-"""
+"""O que vem dos modulos anteriores: leitores, chunking, BM25, RRF e modelos locais."""
 
 import math
 import re

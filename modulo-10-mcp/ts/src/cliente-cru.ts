@@ -53,59 +53,57 @@ export class ClienteCru {
     this.processo.stdin.write(linha + "\n");
   }
 
-  /** PRONTO. Notificacao: sem id, ninguem responde. */
+  /** Notificacao: sem id, ninguem responde. */
   notificar(method: string, params?: object): void {
     this.escrever({ jsonrpc: "2.0", method, ...(params && { params }) });
   }
 
   /**
-   * TODO 4 (parte 1): manda uma requisicao e devolve uma Promise com o `result` da resposta.
-   *
-   *   - pegue um id novo (this.proximoId++);
-   *   - guarde { resolve, reject } em this.pendentes com esse id;
-   *   - escreva {"jsonrpc":"2.0", id, method, params}.
-   *
-   * Quem resolve a Promise e o `receber`, quando a resposta com o mesmo id chegar.
+   * Manda uma requisicao e devolve uma Promise com o `result`. Quem resolve a Promise e o
+   * `receber`, quando a resposta com o mesmo id chegar.
    */
   requisitar(method: string, params: object = {}): Promise<any> {
-    return Promise.reject(new Error("TODO 4: requisitar"));
+    const id = this.proximoId++;
+    return new Promise((resolve, reject) => {
+      this.pendentes.set(id, { resolve, reject }); // antes de escrever: a resposta pode vir rapido
+      this.escrever({ jsonrpc: "2.0", id, method, params });
+    });
   }
 
   /**
-   * TODO 4 (parte 2): trata uma linha que chegou do servidor.
+   * Trata uma linha que chegou do servidor: casa a resposta com a requisicao pelo `id`.
    *
-   *   - JSON.parse na linha.
-   *   - Tem `id` e esta em this.pendentes (e uma resposta): tire de pendentes e
-   *       - com `error`: reject(new Error(`${error.code}: ${error.message}`))
-   *       - senao: resolve(result)
-   *   - Qualquer outra coisa (notificacao do servidor, como um log): ignore.
-   *
-   * O servidor tambem pode MANDAR requisicoes (sampling, elicitation, roots/list). Este cliente
-   * nao declarou nenhuma dessas capacidades no initialize, entao um servidor correto nao manda.
+   * O resto (notificacoes, como um log) e ignorado. O servidor tambem pode MANDAR requisicoes
+   * (sampling, elicitation, roots/list), mas este cliente nao declarou essas capacidades no
+   * initialize, entao um servidor correto nao manda.
    */
   receber(linha: string): void {
-    // TODO 4
+    const { id, result, error } = JSON.parse(linha);
+    const pendente = this.pendentes.get(id);
+    if (!pendente) return;
+    this.pendentes.delete(id);
+    if (error) pendente.reject(new Error(`${error.code}: ${error.message}`));
+    else pendente.resolve(result);
   }
 
-  /**
-   * TODO 5: o aperto de mao. Nada funciona antes dele.
-   *
-   *   1. requisitar("initialize", {
-   *        protocolVersion: VERSAO,
-   *        capabilities: {},                                   // o que ESTE cliente sabe fazer: nada extra
-   *        clientInfo: { name: "cliente-cru", version: "0.1.0" },
-   *      })
-   *   2. A resposta traz o protocolVersion que o SERVIDOR escolheu. Se for diferente de VERSAO,
-   *      este cliente nao sabe falar essa versao: feche (this.fechar()) e lance um Error que diga
-   *      as duas versoes. (Um cliente de verdade aceitaria qualquer uma da lista que ele conhece.)
-   *   3. notificar("notifications/initialized"): "recebi, pode comecar".
-   *   4. Devolva o result do initialize (serverInfo, capabilities, instructions).
-   */
+  /** O aperto de mao. Nada funciona antes dele. Devolve serverInfo, capabilities e instructions. */
   async iniciar(): Promise<any> {
-    throw new Error("TODO 5: iniciar");
+    const info = await this.requisitar("initialize", {
+      protocolVersion: VERSAO,
+      capabilities: {}, // o que ESTE cliente sabe fazer: nada extra
+      clientInfo: { name: "cliente-cru", version: "0.1.0" },
+    });
+    // O servidor responde com a versao que ELE escolheu. Um cliente de verdade aceitaria qualquer
+    // uma da lista que conhece; este so conhece uma.
+    if (info.protocolVersion !== VERSAO) {
+      this.fechar();
+      throw new Error(`O servidor fala ${info.protocolVersion}; este cliente so fala ${VERSAO}`);
+    }
+    this.notificar("notifications/initialized"); // "recebi, pode comecar"
+    return info;
   }
 
-  /** PRONTO. Fechar o stdin e o jeito educado de encerrar um servidor stdio. */
+  /** Fechar o stdin e o jeito educado de encerrar um servidor stdio. */
   fechar(): void {
     this.processo.stdin.end();
   }

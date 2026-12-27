@@ -1,4 +1,4 @@
-"""Ja passa: mostra como a abordagem ingenua acerta e como ela quebra."""
+"""Mostra como a abordagem ingenua acerta e como ela quebra."""
 
 import pytest
 from falsos import ClienteFalso, vaga_json

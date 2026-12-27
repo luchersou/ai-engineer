@@ -1,4 +1,4 @@
-"""TODO 5: o minimo de permissao para a Lambda (confere o template do CloudFormation)."""
+"""O minimo de permissao para a Lambda (confere o template do CloudFormation)."""
 
 import json
 

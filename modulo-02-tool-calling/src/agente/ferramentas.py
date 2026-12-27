@@ -6,6 +6,7 @@
 
 import ast
 import operator
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -34,7 +35,7 @@ class Ferramenta:
         }
 
 
-# --- Calculadora: PRONTA -------------------------------------------------------------
+# --- Calculadora ---------------------------------------------------------------------
 
 _OPERADORES: dict[type, Callable] = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -65,7 +66,7 @@ def calculadora(expressao: str) -> float:
     return avaliar(ast.parse(expressao, mode="eval").body)
 
 
-# --- Clima falso: PRONTO -------------------------------------------------------------
+# --- Clima falso ---------------------------------------------------------------------
 
 _CLIMA = {
     "sao paulo": {"temperatura_c": 19, "condicao": "garoa"},
@@ -75,7 +76,7 @@ _CLIMA = {
 
 
 def clima(cidade: str) -> dict:
-    time.sleep(1)  # imita uma API lenta, para o ganho do TODO 4 aparecer
+    time.sleep(1)  # imita uma API lenta, para o ganho do paralelismo aparecer
     dados = _CLIMA.get(cidade.strip().lower().replace("ã", "a"))
     if dados is None:
         # Mensagem de erro tambem e prompt: diga o que da para fazer a seguir.
@@ -83,7 +84,7 @@ def clima(cidade: str) -> dict:
     return dados
 
 
-# --- Busca: TODO 1 -------------------------------------------------------------------
+# --- Busca -----------------------------------------------------------------------------
 
 DOCUMENTOS = [
     {"titulo": "Reembolso de viagem",
@@ -95,17 +96,24 @@ DOCUMENTOS = [
 ]
 
 
-def buscar(consulta: str) -> list[dict]:
-    """TODO 1a: devolva os DOCUMENTOS que tem em comum com a consulta alguma palavra
-    de 4 letras ou mais, procurando no titulo e no texto.
+def _palavras(texto: str) -> set[str]:
+    """Palavras de 4 letras ou mais: um jeito barato de ignorar "de", "por", "em"."""
+    return set(re.findall(r"\w{4,}", texto.lower()))
 
-    - Ignore maiusculas e minusculas.
-    - Ordene por numero de palavras encontradas, do maior para o menor.
-    - Nada encontrado devolve [], nao erro: "procurei e nao ha" e um resultado valido.
+
+def buscar(consulta: str) -> list[dict]:
+    """Os DOCUMENTOS com alguma palavra de 4 letras ou mais em comum com a consulta.
+
+    Quem tem mais palavras em comum vem primeiro. Nada encontrado devolve [], nao erro:
+    "procurei e nao ha" e um resultado valido.
 
     E uma busca burra de proposito ("diarias" nao acha "dia"). O modulo 3 resolve isso.
     """
-    raise NotImplementedError("TODO 1a: buscar")
+    procuradas = _palavras(consulta)
+    pontuados = [(len(procuradas & _palavras(f"{d['titulo']} {d['texto']}")), d) for d in DOCUMENTOS]
+    achados = [par for par in pontuados if par[0] > 0]
+    achados.sort(key=lambda par: par[0], reverse=True)
+    return [d for _, d in achados]
 
 
 FERRAMENTAS: dict[str, Ferramenta] = {
@@ -131,10 +139,13 @@ FERRAMENTAS: dict[str, Ferramenta] = {
         ),
         Ferramenta(
             nome="buscar",
-            # TODO 1b: escreva a descricao. E por ela que o modelo decide chamar ou nao.
-            # Diga o que ha na base (politicas internas da empresa: viagem, remoto, ferias),
-            # QUANDO usar, e que a busca e por palavra-chave.
-            descricao="TODO",
+            # E por este texto que o modelo decide chamar ou nao: o que ha na base, quando
+            # usar e o limite da busca (palavra-chave), para ele saber tentar um sinonimo.
+            descricao=(
+                "Busca nas politicas internas da empresa: reembolso de viagem, trabalho remoto e "
+                "ferias. Use sempre que a pergunta for sobre regras, limites, prazos ou beneficios "
+                "da empresa. A busca e por palavra-chave exata: se vier vazia, tente um sinonimo."
+            ),
             parametros={"consulta": {"type": "string", "description": "Palavras-chave"}},
             funcao=buscar,
         ),

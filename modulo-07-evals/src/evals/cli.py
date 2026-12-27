@@ -12,7 +12,7 @@ import argparse
 import json
 import sys
 
-from .golden import DADOS, RESULTADOS, amostrar, carregar_golden
+from .golden import DADOS, GOLDEN, INFORMAL, RESULTADOS, amostrar, carregar_golden
 
 
 def _salvar(nome: str, dados) -> None:
@@ -57,11 +57,7 @@ def _busca_por_config(nomes: list[str], casos) -> dict:
     resultados = {}
     for nome in nomes:
         config = CONFIGS[nome]
-        try:
-            resultados[nome] = avaliar_busca(Buscador(documentos, config, embedder, reranker), casos)
-        except NotImplementedError as erro:
-            print(f"{nome}: pulado ({erro})", flush=True)
-            continue
+        resultados[nome] = avaliar_busca(Buscador(documentos, config, embedder, reranker), casos)
         print(f"{nome}: ok", flush=True)
     return resultados
 
@@ -69,17 +65,16 @@ def _busca_por_config(nomes: list[str], casos) -> dict:
 def cmd_busca(args) -> dict:
     from .executar import METRICAS_BUSCA
 
-    casos = carregar_golden()
+    informal = getattr(args, "informal", False)  # `ci` compara sempre com o golden principal
+    casos = carregar_golden(INFORMAL if informal else GOLDEN)
     resultados = _busca_por_config(args.configs, casos)
-    if not resultados:
-        sys.exit("Nenhuma configuracao rodou.")
     _tabela({n: r["resumo"]["geral"] for n, r in resultados.items()}, METRICAS_BUSCA, "geral")
     tipos = [t for t in next(iter(resultados.values()))["resumo"] if t != "geral"]
     for metrica in ("recall@4", "mrr") if args.detalhe else ("completo",):
         respondiveis = tuple(t for t in tipos if t != "sem_resposta")
         _tabela({n: {t: r["resumo"][t][metrica] for t in respondiveis} for n, r in resultados.items()},
                 respondiveis, f"{metrica}/tipo")
-    _salvar("busca.json", resultados)
+    _salvar("busca-informal.json" if informal else "busca.json", resultados)
     return resultados
 
 
@@ -181,6 +176,8 @@ def main() -> None:
         p = sub.add_parser(nome)
         p.add_argument("--configs", nargs="+", choices=list(CONFIGS), default=list(CONFIGS))
         p.add_argument("--detalhe", action="store_true", help="mais metricas por tipo de pergunta")
+        if nome == "busca":
+            p.add_argument("--informal", action="store_true", help="usa dados/golden-informal.json")
         if nome == "ci":
             p.add_argument("--salvar-baseline", action="store_true")
             p.add_argument("--tolerancia", type=float, default=0.02)
@@ -204,8 +201,6 @@ def main() -> None:
                 "pareado": cmd_pareado, "calibrar": cmd_calibrar}
     try:
         comandos[args.comando](args)
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except TypeError as erro:
         if "authentication" not in str(erro):
             raise

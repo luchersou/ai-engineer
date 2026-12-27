@@ -1,4 +1,4 @@
-"""Ja passa: leitores, tokenizador, chunking semantico e as chamadas ao modelo."""
+"""Leitores, tokenizador, chunking semantico e as chamadas ao modelo."""
 
 from types import SimpleNamespace as NS
 

@@ -1,4 +1,4 @@
-"""TODO 5: a politica de ferramentas."""
+"""A politica de ferramentas."""
 
 from falsos import atacar
 

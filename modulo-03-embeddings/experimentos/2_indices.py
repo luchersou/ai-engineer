@@ -1,4 +1,4 @@
-"""Busca exata x IVFFlat x HNSW: tempo e recall. Precisa dos TODOs 4 e 5 e do Postgres.
+"""Busca exata x IVFFlat x HNSW: tempo e recall. Precisa do Postgres.
 
 Recall@10 = dos 10 vizinhos verdadeiros, quantos o indice achou. A busca exata e o gabarito.
 Os vetores sao sinteticos, agrupados em temas, para ter volume sem baixar uma base.

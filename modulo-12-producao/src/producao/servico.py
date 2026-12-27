@@ -10,7 +10,8 @@ inteira antes de mostrar qualquer coisa, e aqui a ideia e mostrar o primeiro ped
 """
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from opentelemetry import context as otel_context
@@ -20,7 +21,7 @@ from rag.geracao import NAO_SEI, SYSTEM, montar_conteudo
 
 from .cache_semantico import CacheSemantico
 from .metricas import Metricas
-from .provedores import Provedor, Texto, Uso, gerar_com_fallback
+from .provedores import ErroProvedor, Provedor, Texto, Uso, gerar_com_fallback
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,24 @@ class Fim:
     cache: bool
 
 
+@contextmanager
+def _fechar(span: trace.Span) -> Iterator[trace.Span]:
+    """Fecha o span no fim, com ou sem erro, SEM torna-lo o span "atual".
+
+    Num gerador, `with tracer.start_as_current_span(...)` atravessaria os yields, e cada yield pode
+    voltar em outra thread, com outro contexto. Por isso o pai de cada span vai explicito.
+    Se o cliente desconecta, o gerador recebe GeneratorExit no yield: nao e erro, mas passa aqui.
+    """
+    try:
+        yield span
+    except Exception as erro:
+        span.record_exception(erro)
+        span.set_status(Status(StatusCode.ERROR))
+        raise
+    finally:
+        span.end()
+
+
 class Servico:
     def __init__(
         self,
@@ -50,7 +69,7 @@ class Servico:
         self.tracer = tracer or trace.get_tracer("producao")
 
     def responder(self, pergunta: str) -> Iterator[Fontes | Texto | Fim]:
-        """PRONTO. Guarda o contexto de trace de AGORA (o da requisicao HTTP) e devolve o gerador.
+        """Guarda o contexto de trace de AGORA (o da requisicao HTTP) e devolve o gerador.
 
         O corpo de um gerador so roda quando alguem pede o primeiro item, e o StreamingResponse pede
         de outra thread. Se o gerador lesse o contexto atual la dentro, nao acharia o span HTTP e
@@ -59,62 +78,61 @@ class Servico:
         return self._responder(pergunta, otel_context.get_current())
 
     def _responder(self, pergunta: str, pai: otel_context.Context) -> Iterator[Fontes | Texto | Fim]:
-        """TODO 5: ponha spans neste metodo (ele ja funciona sem eles; os testes de trace falham).
+        """O caminho inteiro, com um span por etapa (a arvore esta em rastreio.py)."""
+        with _fechar(self.tracer.start_span("rag.responder", context=pai)) as raiz:
+            ctx = trace.set_span_in_context(raiz)  # para os filhos
 
-        A arvore (ver rastreio.py):
-          rag.responder        filho de `pai`; atributo rag.cache_semantico (True/False)
-            rag.buscar         atributos rag.trechos (quantos) e rag.fontes (lista de referencias)
-            rag.gerar          atributos gen_ai.provider.name, gen_ai.request.model,
-                               gen_ai.usage.input_tokens, gen_ai.usage.output_tokens (do Uso);
-                               eventos: "fallback" {provedor, motivo} a cada provedor pulado,
-                               e "primeiro_token" quando sai o primeiro Texto.
+            acerto = self.cache.buscar(pergunta)
+            raiz.set_attribute("rag.cache_semantico", acerto is not None)
+            self.metricas.cache.labels(resultado="erro" if acerto is None else "acerto").inc()
+            if acerto is not None:
+                yield Fontes(acerto.fontes)
+                yield Texto(acerto.resposta)
+                yield Fim("cache", "cache", 0, 0, cache=True)
+                return
 
-        Num gerador, NAO use `with tracer.start_as_current_span(...)`: o `with` atravessaria os
-        yields, e cada yield pode voltar em outra thread, com outro contexto. Use:
+            with _fechar(self.tracer.start_span("rag.buscar", context=ctx)) as busca:
+                trechos = self.buscar(pergunta)
+                fontes = [t.referencia for t in trechos]
+                busca.set_attributes({"rag.trechos": len(trechos), "rag.fontes": fontes})
+            yield Fontes(fontes)
 
-            raiz = self.tracer.start_span("rag.responder", context=pai)
-            ctx = trace.set_span_in_context(raiz)                  # para os filhos
-            busca = self.tracer.start_span("rag.buscar", context=ctx)
-            ...
-            busca.end()
+            if not trechos:  # nada achado: nao gaste uma chamada ao modelo
+                yield Texto(NAO_SEI)
+                yield Fim("nenhum", "nenhum", 0, 0, cache=False)
+                return
 
-        e feche cada span num `finally`, para fechar mesmo se der erro ou se o cliente desconectar
-        (o gerador recebe GeneratorExit no yield). Se uma excecao passar por um span:
-        span.record_exception(erro) e span.set_status(Status(StatusCode.ERROR)) antes de relancar.
-        No cache semantico com acerto, so existe rag.responder (nao ha busca nem geracao).
-        """
-        acerto = self.cache.buscar(pergunta)
-        if acerto is not None:
-            self.metricas.cache.labels(resultado="acerto").inc()
-            yield Fontes(acerto.fontes)
-            yield Texto(acerto.resposta)
-            yield Fim("cache", "cache", 0, 0, cache=True)
-            return
-        self.metricas.cache.labels(resultado="erro").inc()
+            partes: list[str] = []
+            with _fechar(self.tracer.start_span("rag.gerar", context=ctx)) as geracao:
+                uso = yield from self._gerar(pergunta, trechos, partes, geracao)
 
-        trechos = self.buscar(pergunta)
-        fontes = [t.referencia for t in trechos]
-        yield Fontes(fontes)
+            # So chega aqui a resposta INTEIRA: erro e cliente que desconecta saem antes, pelos `with`.
+            self.cache.guardar(pergunta, "".join(partes), fontes)
+            yield Fim(uso.provedor, uso.modelo, uso.entrada, uso.saida, cache=False)
 
-        if not trechos:  # nada achado: nao gaste uma chamada ao modelo
-            yield Texto(NAO_SEI)
-            yield Fim("nenhum", "nenhum", 0, 0, cache=False)
-            return
-
-        def ao_falhar(nome: str, erro: Exception) -> None:
+    def _gerar(self, pergunta: str, trechos: list, partes: list[str], span: trace.Span) -> Generator[Texto, None, Uso]:
+        """Solta os Textos (guardando em `partes`) e devolve o Uso."""
+        def ao_falhar(nome: str, erro: ErroProvedor) -> None:
             self.metricas.fallbacks.labels(provedor=nome).inc()
+            span.add_event("fallback", {"provedor": nome, "motivo": erro.motivo})
 
         mensagens = [{"role": "user", "content": montar_conteudo(pergunta, trechos)}]
-        inicio, primeiro, partes, uso = time.perf_counter(), None, [], None
+        inicio, primeiro, uso = time.perf_counter(), None, None
         for ev in gerar_com_fallback(self.provedores, SYSTEM, mensagens, ao_falhar):
             if isinstance(ev, Texto):
                 if primeiro is None:
                     primeiro = time.perf_counter() - inicio
+                    span.add_event("primeiro_token")
                 partes.append(ev.texto)
                 yield ev
-            elif isinstance(ev, Uso):
+            else:
                 uso = ev
-
+        # Os nomes gen_ai.* sao a convencao do OpenTelemetry: Langfuse e outras ferramentas os entendem.
+        span.set_attributes({
+            "gen_ai.provider.name": uso.provedor,
+            "gen_ai.request.model": uso.modelo,
+            "gen_ai.usage.input_tokens": uso.entrada,
+            "gen_ai.usage.output_tokens": uso.saida,
+        })
         self.metricas.registrar_resposta(uso, primeiro or 0.0)
-        self.cache.guardar(pergunta, "".join(partes), fontes)
-        yield Fim(uso.provedor, uso.modelo, uso.entrada, uso.saida, cache=False)
+        return uso

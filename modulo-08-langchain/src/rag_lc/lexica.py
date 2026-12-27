@@ -19,7 +19,7 @@ PALAVRAS_VAZIAS = set(
 
 
 def tokenizar(texto: str) -> list[str]:
-    """PRONTO, igual ao do modulo 5. O BM25Retriever do langchain-community usa text.split():
+    """Igual ao do modulo 5. O BM25Retriever do langchain-community usa text.split():
     nao tira acento nem maiuscula, e "Creche?" nao acha "creche"."""
     sem_acento = "".join(
         c for c in unicodedata.normalize("NFD", texto.lower()) if not unicodedata.combining(c)
@@ -41,20 +41,17 @@ class BuscaBM25(BaseRetriever):
 
     @classmethod
     def de_documentos(cls, documentos: list[Document], k: int = 4) -> "BuscaBM25":
-        """PRONTO. Indexa page_content tokenizado."""
+        """Indexa page_content tokenizado."""
         indice = BM25Okapi([tokenizar(d.page_content) for d in documentos]) if documentos else None
         return cls(documentos=documentos, indice=indice, k=k)
 
     def _get_relevant_documents(self, query: str, *, run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
-        """TODO 3: implemente.
-
-          - notas = self.indice.get_scores(tokenizar(query))   (um numpy array, uma nota por documento)
-          - Devolva os self.k de maior nota, do maior para o menor.
-          - Nota <= 0 fica de fora: nenhuma palavra em comum (ou so palavras que estao em
-            quase todos os trechos). No RRF, um trecho na lista ganha pontos so por estar la.
-          - Sem documentos (self.indice e None), ou sem nenhuma nota positiva: [].
-
-        Este e o unico metodo obrigatorio de um retriever. invoke, batch, ainvoke e o encaixe
-        com | vem da classe-mae.
-        """
-        raise NotImplementedError("TODO 3: BuscaBM25._get_relevant_documents")
+        """O unico metodo obrigatorio de um retriever: invoke, batch, ainvoke e o encaixe com |
+        vem da classe-mae."""
+        if self.indice is None:
+            return []
+        notas = self.indice.get_scores(tokenizar(query))
+        ordem = sorted(range(len(notas)), key=lambda i: notas[i], reverse=True)[: self.k]
+        # Nota <= 0: nenhuma palavra em comum (ou so palavras de quase todos os trechos). No RRF,
+        # um trecho na lista ganha pontos so por estar la, entao ele fica de fora.
+        return [self.documentos[i] for i in ordem if notas[i] > 0]

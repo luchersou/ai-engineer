@@ -1,4 +1,4 @@
-"""TODO 6: o guardiao com LLM."""
+"""O guardiao com LLM."""
 
 import json
 

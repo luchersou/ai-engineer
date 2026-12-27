@@ -1,6 +1,6 @@
 """Busca por palavras com BM25: acha codigos, siglas e nomes que o embedding borra."""
 
-import math  # noqa: F401  (usado no TODO 3)
+import math
 import re
 import unicodedata
 from collections import Counter
@@ -14,7 +14,7 @@ PALAVRAS_VAZIAS = set(
 
 
 def tokenizar(texto: str) -> list[str]:
-    """PRONTO. Indice e consulta precisam passar pela MESMA funcao."""
+    """Indice e consulta precisam passar pela MESMA funcao."""
     sem_acento = "".join(
         c for c in unicodedata.normalize("NFD", texto.lower()) if not unicodedata.combining(c)
     )
@@ -38,17 +38,18 @@ class BM25:
     def pontuar(self, consulta: str) -> np.ndarray:
         """Uma nota por documento. Sem nenhuma palavra em comum, a nota e 0.
 
-        TODO 3: para cada palavra DISTINTA de tokenizar(consulta) e cada documento, some
-
-            idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * tamanho / tamanho_medio))
-
-        f    = quantas vezes a palavra aparece no documento
-        idf  = ln(1 + (N - n + 0.5) / (n + 0.5)), com N documentos no total e n contendo
-               a palavra
-
-        A ideia por tras da formula:
           - idf: palavra rara ("RN-5204") vale muito; comum ("empresa"), quase nada.
           - k1: a decima repeticao de uma palavra vale bem menos que a primeira.
           - b: documento longo leva desconto, porque contem de tudo.
         """
-        raise NotImplementedError("TODO 3: BM25.pontuar")
+        total = len(self.documentos)
+        notas = np.zeros(total)
+        for palavra in set(tokenizar(consulta)):
+            n = self.frequencia[palavra]
+            if n == 0:
+                continue
+            idf = math.log(1 + (total - n + 0.5) / (n + 0.5))
+            f = np.array([contagem[palavra] for contagem in self.documentos])
+            tamanho = 1 - self.b + self.b * self.tamanhos / self.tamanho_medio
+            notas += idf * (f * (self.k1 + 1)) / (f + self.k1 * tamanho)
+        return notas

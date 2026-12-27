@@ -11,7 +11,7 @@ class Documento:
     vigente: bool
 
 
-@dataclass(frozen=True)  # frozen deixa usar o Trecho como chave de dict (util no TODO 4)
+@dataclass(frozen=True)  # frozen deixa usar o Trecho como chave de dict (o rrf usa isso)
 class Trecho:
     texto: str
     arquivo: str

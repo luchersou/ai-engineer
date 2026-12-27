@@ -1,4 +1,4 @@
-"""TODO 4: recordar so o que tem a ver."""
+"""Recordar so o que tem a ver."""
 
 import numpy as np
 from falsos import EmbedderFalso
@@ -20,7 +20,7 @@ VETORES = {
 def memoria(tmp_path, usuario="ana"):
     m = Memoria(tmp_path / "m.sqlite", EmbedderFalso(VETORES))
     for texto in list(VETORES)[:4]:
-        m._inserir(usuario, texto, m._embedder.documentos([texto])[0])  # direto, sem depender do TODO 3
+        m._inserir(usuario, texto, m._embedder.documentos([texto])[0])  # direto, sem passar pelo `lembrar`
     return m
 
 

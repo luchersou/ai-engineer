@@ -44,12 +44,13 @@ def formatar_anuncio(texto: str) -> str:
 def montar_mensagens(texto: str, few_shot: bool = False) -> list[dict]:
     """Monta a lista `messages` da API.
 
-    TODO 2: quando few_shot=True, coloque os EXEMPLOS antes do anuncio real.
-      Cada exemplo vira DUAS mensagens, como se a conversa ja tivesse acontecido:
-        {"role": "user",      "content": formatar_anuncio(<texto do exemplo>)}
-        {"role": "assistant", "content": <a Vaga em JSON>}    # vaga.model_dump_json()
-      A ultima mensagem continua sendo o anuncio real, com role "user".
+    Com few_shot, cada exemplo vira um par user/assistant, como se a conversa ja tivesse
+    acontecido. O modelo imita o padrao, no mesmo formato que o pedido real usa.
     """
+    mensagens: list[dict] = []
     if few_shot:
-        raise NotImplementedError("TODO 2: few-shot em montar_mensagens")
-    return [{"role": "user", "content": formatar_anuncio(texto)}]
+        for anuncio, vaga in EXEMPLOS:
+            mensagens.append({"role": "user", "content": formatar_anuncio(anuncio)})
+            mensagens.append({"role": "assistant", "content": vaga.model_dump_json()})
+    mensagens.append({"role": "user", "content": formatar_anuncio(texto)})
+    return mensagens

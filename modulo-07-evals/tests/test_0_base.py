@@ -1,14 +1,14 @@
-"""Ja passa: golden, evidencias, amostra, juiz e medicao de custo."""
+"""Golden, evidencias, amostra, juiz e medicao de custo."""
 
 import json
 
 import pytest
 from falsos import ClienteFalso
 
-from evals.golden import Caso, amostrar, carregar_golden
+from evals.golden import GOLDEN, INFORMAL, Caso, amostrar, carregar_golden
 from evals.juiz import julgar_correcao, julgar_utilidade, verificar_afirmacoes
 from evals.llm import ClienteMedido
-from evals.metricas import concordancia, evidencias_achadas
+from evals.metricas import concordancia, evidencias_achadas, kappa_de_cohen
 from rag.base import RAIZ as RAIZ_RAG
 from rag.base import ler_documentos
 from rag.tipos import Trecho
@@ -19,8 +19,9 @@ def _limpar(t):
 
 
 def test_golden_coerente_com_os_documentos():
-    casos = carregar_golden()
+    casos = carregar_golden(GOLDEN)
     assert len(casos) == 39
+    casos += carregar_golden(INFORMAL)
     textos = {d.arquivo: _limpar(d.markdown) for d in ler_documentos()}
     imagens = json.loads((RAIZ_RAG / "dados" / "imagens.json").read_text(encoding="utf-8"))
     textos |= {nome: _limpar(descricao) for nome, descricao in imagens.items()}
@@ -60,9 +61,19 @@ def test_amostra_estratificada():
 def test_concordancia():
     assert concordancia([True, False, False, True], [True, True, False, False]) == {
         "acuracia": 0.5,
+        "kappa": 0.0,
         "aprovou_errada": 1,
         "reprovou_certa": 1,
     }
+
+
+def test_kappa_desmascara_o_juiz_que_aprova_tudo():
+    humano = [True] * 9 + [False]
+    assert concordancia(humano, [True] * 10)["acuracia"] == 0.9  # parece otimo
+    assert kappa_de_cohen(humano, [True] * 10) == pytest.approx(0)  # mas e igual a chutar
+    assert kappa_de_cohen(humano, humano) == pytest.approx(1)
+    assert kappa_de_cohen([True, False], [False, True]) == pytest.approx(-1)
+    assert kappa_de_cohen([True, True], [True, True]) is None  # sem variacao, nao ha o que medir
 
 
 def test_juiz_de_correcao_pensa_antes_de_decidir():

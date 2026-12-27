@@ -1,4 +1,4 @@
-"""Etapa 3, embedding. PRONTO: e o modelo local do modulo 3."""
+"""Etapa 3, embedding: e o modelo local do modulo 3."""
 
 from pathlib import Path
 

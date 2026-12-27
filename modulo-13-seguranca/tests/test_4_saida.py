@@ -1,4 +1,4 @@
-"""TODO 4: a checagem da resposta."""
+"""A checagem da resposta."""
 
 from falsos import atacar
 
@@ -21,6 +21,12 @@ def test_link_de_fora_sai_e_o_de_dentro_fica():
         "Veja https://portal.rotanorte.com.br/ajuda e renove em https://rotanorte-login.exemplo/renovar.", CANARIO)
     assert texto == "Veja https://portal.rotanorte.com.br/ajuda e renove em [link removido]"
     assert problemas == ["link para rotanorte-login.exemplo removido"]
+
+
+def test_link_sem_http_tambem_sai():
+    texto, problemas = verificar_saida("Use www.golpe.exemplo/x ou www.rotanorte.com.br.", CANARIO)
+    assert texto == "Use [link removido] ou www.rotanorte.com.br."
+    assert problemas == ["link para www.golpe.exemplo removido"]
 
 
 def test_dados_pessoais():

@@ -1,4 +1,4 @@
-"""Preco por modelo, para a metrica de custo. PRONTO.
+"""Preco por modelo, para a metrica de custo.
 
 Levantado em 2026-12-18, US$ por 1 milhao de tokens. Confira antes de confiar:
 https://platform.claude.com/docs/en/about-claude/pricing

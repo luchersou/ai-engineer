@@ -14,7 +14,7 @@ O módulo 8 montava cadeias em linha reta. Um agente não é uma linha: ele deci
 | **Reducer** | Como juntar o que o nó devolve com o que já existia | `add_messages`: acrescenta, e **substitui** quando o id é igual |
 | **Nó** | Função que recebe o estado e devolve **só o que mudou** | `modelo`, `ferramentas`, `aprovar` |
 | **Aresta** | Caminho fixo | `ferramentas → modelo` |
-| **Aresta condicional** | Função que lê o estado e escolhe o próximo nó | `rotear` (TODO 1) |
+| **Aresta condicional** | Função que lê o estado e escolhe o próximo nó | `rotear` |
 | **Command** | O nó muda o estado **e** escolhe o próximo, numa resposta só | `aprovar`, `supervisor` |
 
 ### O agente
@@ -44,7 +44,7 @@ grafo.invoke(Command(resume={"decisao": "aprovar"}), config)   # continua daqui
 
 O detalhe que mais confunde: **no resume, o nó roda de novo desde o começo**. Cada `interrupt` devolve o valor do resume, na ordem em que aparecem. Por isso, nada antes de um `interrupt` pode ter efeito colateral. Se você gravar no banco e depois chamar `interrupt`, grava duas vezes.
 
-Só as tools da lista `SENSIVEIS` ([ferramentas.py](src/agente_pesquisa/ferramentas.py)) passam pela aprovação. Esquecer uma tool nessa lista é o bug mais caro do módulo: a ação roda sem ninguém ver, e nenhum teste falha.
+Só as tools da lista `SENSIVEIS` ([ferramentas.py](src/agente_pesquisa/ferramentas.py)) passam pela aprovação. Esquecer uma tool nessa lista é o bug mais caro do módulo: a ação roda sem ninguém ver, e nada dá erro. Por isso `test_toda_acao_pede_aprovacao` confere a lista.
 
 ### Memória persistente (checkpointer)
 
@@ -79,9 +79,9 @@ Os dois especialistas são o **mesmo** `montar_agente`, com tools e system difer
 
 Comece pelo agente único. O supervisor compensa quando as tools são muitas, ou quando quem age precisa ficar separado de quem lê conteúdo externo (o módulo 13 volta nisso: um documento com prompt injection não consegue mandar o pesquisador agir).
 
-### Lado a lado: o seu grafo e o pronto
+### Lado a lado: o grafo à mão e o pronto
 
-O TODO 3 monta o grafo à mão. O LangChain 1.x tem o mesmo agente pronto:
+`montar_agente` monta o grafo à mão. O LangChain 1.x tem o mesmo agente pronto:
 
 ```python
 agente = create_agent(
@@ -90,9 +90,9 @@ agente = create_agent(
 )
 ```
 
-`tests/test_0_pronto.py` mostra que ele também para antes de agir, e [experimentos/pronto.py](experimentos/pronto.py) roda os dois lado a lado. As diferenças que importam:
+[tests/test_0_base.py](tests/test_0_base.py) mostra que ele também para antes de agir, e [experimentos/pronto.py](experimentos/pronto.py) roda os dois lado a lado. As diferenças que importam:
 
-| | O seu (`aprovar`) | `HumanInTheLoopMiddleware` |
+| | À mão (`aprovar`) | `HumanInTheLoopMiddleware` |
 |---|---|---|
 | Várias ações na mesma resposta | um `interrupt` por ação | um `interrupt` com todas, uma decisão por ação |
 | Ao **editar** | reescreve a chamada no histórico (mesmo id) | mantém a chamada original e avisa o modelo que uma pessoa trocou |
@@ -102,15 +102,13 @@ A diferença na edição é uma escolha de projeto. Reescrever é mais simples, 
 
 ## O que foi feito
 
-Prontos: tools (busca do módulo 6 e um sistema de chamados falso, em JSONL), nós `modelo` e `ferramentas`, decisor do supervisor, montagem, CLI e experimento. Ficaram 5 TODOs:
-
-| # | Arquivo | O que fazer |
+| Arquivo | Papel | Decisão que vale revisar |
 |---|---|---|
-| 1 | [agente.py](src/agente_pesquisa/agente.py) | `rotear`: a aresta condicional |
-| 2 | [agente.py](src/agente_pesquisa/agente.py) | `aprovar`: `interrupt` e as três decisões |
-| 3 | [agente.py](src/agente_pesquisa/agente.py) | `montar_agente`: nós, arestas e `compile` |
-| 4 | [supervisor.py](src/agente_pesquisa/supervisor.py) | `supervisionar`: decidir e mandar com `Command` |
-| 5 | [supervisor.py](src/agente_pesquisa/supervisor.py) | `montar_supervisor`: subgrafos como nós |
+| [ferramentas.py](src/agente_pesquisa/ferramentas.py) | A busca do módulo 6 e um sistema de chamados falso, em JSONL | `SENSIVEIS` fica ao lado das tools, não no grafo |
+| [agente.py](src/agente_pesquisa/agente.py) | `rotear`, `aprovar`, os nós e `montar_agente` | Uma decisão desconhecida é erro, nunca aprovação |
+| [supervisor.py](src/agente_pesquisa/supervisor.py) | `supervisionar` e `montar_supervisor` | Um limite de rodadas no código, além do pedido no prompt |
+| [paralelo.py](src/agente_pesquisa/paralelo.py) | Pesquisa em paralelo com `Send` (map-reduce) | No máximo 5 partes: quem decide quantas é um modelo |
+| [cli.py](src/agente_pesquisa/cli.py) | Conversa, aprovação, `--historico` | Continua uma aprovação que ficou pela metade |
 
 Por que o nó `ferramentas` não é o `ToolNode` pronto: o `ToolNode` executa todos os pedidos da mensagem, inclusive o que a pessoa rejeitou.
 
@@ -118,7 +116,7 @@ Por que o nó `ferramentas` não é o `ToolNode` pronto: o `ToolNode` executa to
 
 ```bash
 uv sync
-uv run pytest                     # ou tests/test_1_rotear.py, um TODO por vez
+uv run pytest                     # ou um arquivo só: tests/test_1_rotear.py
 ```
 
 Os testes usam um modelo falso que segue um roteiro: o grafo inteiro roda, com interrupts, resume e SQLite, sem chave.
@@ -141,16 +139,36 @@ A busca é a do módulo 5 (config `MODULO_5` do módulo 6), que roda localmente:
 
 O modelo padrão é o `claude-opus-5-5`. Para gastar menos: `RAG_MODELO=claude-haiku-5-5`.
 
-## O que testar
+## Para revisar
 
-1. Peça uma ação e feche o terminal (Ctrl+C) na hora da aprovação. Rode `uv run agente` de novo, sem pergunta. De onde ele continuou? Veja o `--historico`.
-2. Na aprovação, **rejeite** com um motivo ("a equipe é a Atlas"). O que o agente faz com o motivo?
-3. Peça "abra um chamado para o RN-6305" com `--modo agente` e com `--modo supervisor`. Quantas chamadas ao modelo cada um fez? Quem pesquisou antes de agir?
-4. Em `ferramentas.py`, tire `enviar_mensagem` de `SENSIVEIS` e peça para mandar uma mensagem. Algum teste falhou? (Depois, volte.)
-5. Ponha um `print("gravando")` no começo de `aprovar`, antes do `interrupt`. Aprove uma ação. Quantas vezes imprimiu? Por quê?
-6. `uv run agente --historico`, escolha um checkpoint e, no REPL, rode `grafo.invoke(None, {"configurable": {"thread_id": "padrao", "checkpoint_id": "..."}})`. O que acontece? (Isso é "voltar no tempo".)
-7. Rode `experimentos/pronto.py` com a mesma pergunta do item 3. O comportamento é igual ao do seu grafo? Onde o código ficou mais curto, e o que você deixou de controlar?
-8. Desafio: dê ao pesquisador um jeito de pesquisar várias perguntas **em paralelo** com `Send` (map-reduce). Em que pergunta isso ajudaria?
+As conversas com o Claude **não foram medidas** (precisam de chave). O que está abaixo vem do código e dos testes, que rodam o grafo inteiro com um modelo falso.
+
+**Fechei o terminal no meio de uma aprovação. De onde ele continua?** Do `interrupt`. O estado foi gravado no SQLite antes da pausa, e nenhuma thread ficou esperando. `uv run agente`, sem pergunta, acha a pendência e pergunta de novo.
+
+**Rejeitei com um motivo. O que o agente faz com ele?** O motivo volta como o resultado da tool ("Rejeitado pela pessoa: a equipe é a Atlas"), e o modelo pode corrigir e pedir de novo. Todo pedido precisa de uma resposta: sem ela, a API recusa a próxima chamada.
+
+**Quantas vezes roda o que vem antes do `interrupt`?** Duas: uma até a pausa, outra no resume, porque o nó recomeça. Um `print` ali aparece duas vezes. Um e-mail enviado ali sairia duas vezes.
+
+**Agente único ou supervisor?** Para "abra um chamado para o RN-6305", o supervisor gasta pelo menos três decisões a mais (pesquisar, executar, terminar). Em troca, quem lê os documentos não tem tool de ação.
+
+**Dá para voltar no tempo?** Sim: `grafo.invoke(None, {"configurable": {"thread_id": "padrao", "checkpoint_id": "..."}})` continua daquele checkpoint e abre um ramo novo. O que já saiu para o mundo não volta: um chamado aberto continua aberto.
+
+**O que se ganha e se perde com o `create_agent`?** O código cai para umas seis linhas. Perde-se o controle fino, como reescrever a chamada editada ou decidir o que roda quando só um de dois pedidos é aprovado.
+
+### Pesquisa em paralelo com `Send`
+
+`Send("buscar", {...})` cria uma cópia do nó para cada parte da pergunta. O número de cópias só é conhecido na hora, e é isso que uma aresta comum não faz. Os resultados se juntam com um reducer (`operator.add`): sem ele, duas cópias escrevendo na mesma chave dariam erro.
+
+Medido com três perguntas ([experimentos/paralelo.py](experimentos/paralelo.py), sem chave):
+
+| | Em sequência | Em paralelo |
+|---|---|---|
+| Busca com 1 s de rede (imitada) | 3,05 s | 1,04 s |
+| Busca local (embedder e reranker em CPU) | 11,5 s | 7,6 s |
+
+O ganho grande vem de esperar a rede: três esperas ao mesmo tempo custam uma. Quando o gargalo é a CPU, as buscas disputam os mesmos núcleos.
+
+Ajuda em perguntas que são várias ("compare o prazo dos três contratos"). Não ajuda em perguntas em cadeia (código → sistema → equipe), porque cada busca depende da anterior.
 
 ## Próximo passo
 

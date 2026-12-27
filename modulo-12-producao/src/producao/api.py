@@ -1,7 +1,7 @@
-"""A API. PRONTO.
+"""A API.
 
     POST /perguntar          {"pergunta": "..."} -> JSON com a resposta inteira
-    POST /perguntar/stream   {"pergunta": "..."} -> SSE, aos pedacos (TODO 6)
+    POST /perguntar/stream   {"pergunta": "..."} -> SSE, aos pedacos
     GET  /metrics            para o Prometheus
     GET  /saude              para o Docker saber se a API esta de pe
 

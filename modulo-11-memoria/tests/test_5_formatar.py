@@ -1,4 +1,4 @@
-"""TODO 5: o bloco <memoria>, com bytes estaveis."""
+"""O bloco <memoria>, com bytes estaveis."""
 
 from chatbot.contexto import formatar_memoria
 

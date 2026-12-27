@@ -17,7 +17,7 @@ TOKEN = os.getenv("MCP_TOKEN", "dev-rota-norte")
 
 
 def conexao(modo: str) -> dict:
-    """PRONTO. Como o langchain-mcp-adapters chega ao servidor.
+    """Como o langchain-mcp-adapters chega ao servidor.
 
     stdio: ele INICIA o servidor como processo filho (o mesmo que o Claude Desktop faz).
     http:  o servidor ja esta rodando (node src/http.ts); manda o token em cada requisicao.
@@ -28,24 +28,17 @@ def conexao(modo: str) -> dict:
 
 
 def sensiveis(ferramentas: Sequence[BaseTool]) -> frozenset[str]:
-    """TODO 6: quais tools passam pela aprovacao humana.
+    """Quais tools passam pela aprovacao humana: TODA a que nao declarou `readOnlyHint: True`.
 
-    No modulo 9 a lista SENSIVEIS era escrita a mao, e esquecer uma tool nela era o bug mais caro
-    do modulo. Agora as tools vem de um servidor MCP, e podem mudar sem voce mexer no agente.
-    Escrever a lista a mao deixa de funcionar.
+    No modulo 9 a lista SENSIVEIS era escrita a mao. Aqui as tools vem de um servidor MCP e podem
+    mudar sem ninguem mexer no agente, entao a lista sai das anotacoes do servidor, que o
+    langchain-mcp-adapters coloca em `ferramenta.metadata` (um dict, ou None nas tools locais).
 
-    O MCP tem um jeito do servidor DIZER o que a tool faz: as anotacoes (readOnlyHint,
-    destructiveHint, idempotentHint, openWorldHint). O langchain-mcp-adapters as coloca em
-    `ferramenta.metadata` (um dict, ou None).
+    Negar por padrao: tool nova, sem anotacao, pede aprovacao ate alguem dizer o contrario. O erro
+    barato (pedir a toa) fica no lugar do caro (agir sem ninguem ver).
 
-    Regra: sensivel e TODA tool que nao declarou `readOnlyHint: True`. Ou seja:
-      - readOnlyHint True: pode rodar sem pedir;
-      - readOnlyHint False, ausente, ou metadata None (as tools locais do modulo 9): sensivel.
-
-    Isso e "negar por padrao": uma tool nova, sem anotacao, pede aprovacao ate alguem dizer o
-    contrario. O erro barato (pedir aprovacao a toa) fica no lugar do caro (agir sem ninguem ver).
-
-    Pense antes de seguir: a anotacao e o SERVIDOR falando dele mesmo. Voce confiaria nela num
-    servidor que nao e seu? (README, "O que testar", item 6.)
+    O limite disso: a anotacao e o SERVIDOR falando dele mesmo. So vale para servidor em que voce
+    confia; para os outros, a lista do que roda sem pedir tem que ser sua (README, "Para revisar").
     """
-    raise NotImplementedError("TODO 6: sensiveis")
+    # `is not True` e nao `not`: o texto "true" ou o numero 1 nao contam como declaracao.
+    return frozenset(f.name for f in ferramentas if (f.metadata or {}).get("readOnlyHint") is not True)

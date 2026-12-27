@@ -1,4 +1,4 @@
-"""TODO 5: os spans do servico. Um exportador em memoria guarda os spans terminados."""
+"""Os spans do servico. Um exportador em memoria guarda os spans terminados."""
 
 import pytest
 from falsos import limitador_folgado, provedor, servico
@@ -90,6 +90,7 @@ def test_cliente_que_desconecta_nao_deixa_span_aberto(rastro):
     next(eventos), next(eventos)  # Fontes e o primeiro Texto
     eventos.close()  # GeneratorExit no yield
     assert {"rag.responder", "rag.buscar", "rag.gerar"} <= set(por_nome(exportador))
+    assert s.cache.buscar("qual o ramal?") is None  # meia resposta nao vai para o cache
 
 
 def test_pela_api_o_trace_e_um_so(rastro):

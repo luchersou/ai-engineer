@@ -1,4 +1,4 @@
-"""TODO 2: o balde de fichas, e o 429 na API."""
+"""O balde de fichas, e o 429 na API."""
 
 from fastapi.testclient import TestClient
 from falsos import Relogio, servico

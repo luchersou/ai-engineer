@@ -4,12 +4,12 @@ import json
 from collections.abc import Callable
 
 from .llm import chamar
-from .ranking import rrf  # noqa: F401  (usado no TODO 6)
+from .ranking import rrf
 from .tipos import Trecho
 
 
 def reescrever(cliente, historico: list[tuple[str, str]], pergunta: str) -> str:
-    """Query rewriting, PRONTO: "e em Recife?" vira "Qual o limite de hotel em Recife?".
+    """Query rewriting: "e em Recife?" vira "Qual o limite de hotel em Recife?".
 
     E o que faltava no chat do modulo 4: a busca so ve um texto, entao ele precisa
     fazer sentido sozinho.
@@ -27,7 +27,7 @@ def reescrever(cliente, historico: list[tuple[str, str]], pergunta: str) -> str:
 
 
 def gerar_variacoes(cliente, pergunta: str, n: int = 3) -> list[str]:
-    """Multi-query, parte 1, PRONTO: outras formas de perguntar a mesma coisa."""
+    """Multi-query, parte 1: outras formas de perguntar a mesma coisa."""
     g = chamar(
         cliente,
         system=f"Escreva {n} formas diferentes de fazer a mesma pergunta, para buscar em documentos "
@@ -44,7 +44,7 @@ def gerar_variacoes(cliente, pergunta: str, n: int = 3) -> list[str]:
 
 
 def hyde(cliente, pergunta: str) -> str:
-    """HyDE, PRONTO: inventa uma resposta e busca por ELA, em vez de pela pergunta.
+    """HyDE: inventa uma resposta e busca por ELA, em vez de pela pergunta.
 
     Uma resposta, mesmo com numeros errados, se parece mais com o documento do que a
     pergunta. O texto inventado serve so para buscar e nunca chega ao usuario.
@@ -62,10 +62,7 @@ def buscar_com_variacoes(
 ) -> list[Trecho]:
     """Multi-query, parte 2: busca com cada texto e junta os resultados.
 
-    TODO 6: implemente.
-      - Busque k trechos para a pergunta ORIGINAL e para cada variacao. A original sempre
-        entra: se o modelo entendeu errado, ela segura o resultado.
-      - Nao repita a busca de textos iguais.
-      - Junte com rrf e devolva os k primeiros.
+    A pergunta original sempre entra: se o modelo entendeu errado, ela segura o resultado.
     """
-    raise NotImplementedError("TODO 6: buscar_com_variacoes")
+    textos = dict.fromkeys([pergunta, *variacoes])  # sem repetir a busca de textos iguais
+    return rrf([buscar(texto, k) for texto in textos])[:k]

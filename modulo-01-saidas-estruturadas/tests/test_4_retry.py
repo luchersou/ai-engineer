@@ -1,4 +1,4 @@
-"""Usa a abordagem ingenua como gerador, entao nao depende do TODO 3."""
+"""Usa a abordagem ingenua como gerador: o retry funciona com qualquer uma."""
 
 import pytest
 from falsos import ClienteFalso, vaga_json

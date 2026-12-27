@@ -2,19 +2,19 @@
 
 Este módulo trata das perguntas que o módulo 5 ainda erra. Cada técnica entra porque existe um tipo de pergunta que falha sem ela.
 
-> Atenção: [base.py](src/rag/base.py) traz prontas as soluções dos TODOs 1, 3 e 4 do módulo 5. Se ainda não fez aqueles, faça antes de abrir.
+[base.py](src/rag/base.py) reúne as peças do módulo 5 que são reusadas aqui (estrutura, BM25, RRF, reranker). O que é novo está nos outros arquivos.
 
 ## Conceito
 
 | Problema | Técnica | Onde |
 |---|---|---|
-| O trecho achado está certo, mas a exceção ou o cabeçalho da tabela ficou em outro | **Parent-document**: busca no pequeno, entrega a seção inteira | TODO 1 |
-| "Pagamento em 15 dias", mas de qual contrato? | **Contextual retrieval**: uma frase situa o trecho antes do embedding | TODO 2 |
-| A busca entrega 4 trechos mesmo quando nada serve | **Corrective RAG**: confere a busca, reformula ou desiste | TODO 3 |
-| A resposta diz algo que a fonte não diz | **Self-RAG**: confere a resposta antes de mostrar | TODO 4 |
-| A resposta depende de fatos em três documentos | **GraphRAG**: segue as ligações entre entidades | TODO 5 |
-| Cada pergunta pede um caminho diferente | **Agentic RAG**: o modelo escolhe as buscas | TODO 6 |
-| A informação está em um gráfico | **Multimodal**: busca pela descrição, responde com a imagem | pronto |
+| O trecho achado está certo, mas a exceção ou o cabeçalho da tabela ficou em outro | **Parent-document**: busca no pequeno, entrega a seção inteira | [pais.py](src/rag/pais.py) |
+| "Pagamento em 15 dias", mas de qual contrato? | **Contextual retrieval**: uma frase situa o trecho antes do embedding | [preparo.py](src/rag/preparo.py) |
+| A busca entrega 4 trechos mesmo quando nada serve | **Corrective RAG**: confere a busca, reformula ou desiste | [corretivo.py](src/rag/corretivo.py) |
+| A resposta diz algo que a fonte não diz | **Self-RAG**: confere a resposta antes de mostrar | [corretivo.py](src/rag/corretivo.py) |
+| A resposta depende de fatos em três documentos | **GraphRAG**: segue as ligações entre entidades | [grafo.py](src/rag/grafo.py) |
+| Cada pergunta pede um caminho diferente | **Agentic RAG**: o modelo escolhe as buscas | [agente.py](src/rag/agente.py) |
+| A informação está em um gráfico | **Multimodal**: busca pela descrição, responde com a imagem | [geracao.py](src/rag/geracao.py) |
 
 Duas ideias se repetem:
 
@@ -31,16 +31,14 @@ Corrective RAG e Self-RAG aqui são versões simplificadas. No artigo original, 
 
 ## O que foi feito
 
-Prontos: leitura, busca do módulo 5, imagens, geração, crítica, CLI e experimento. Ficaram 6 TODOs:
-
-| # | Arquivo | O que fazer |
+| Arquivo | Papel | Decisão que vale revisar |
 |---|---|---|
-| 1 | [pais.py](src/rag/pais.py) | Trocar o trecho pela seção, sem repetir |
-| 2 | [preparo.py](src/rag/preparo.py) | Montar o pedido de contexto aproveitando o prompt caching |
-| 3 | [corretivo.py](src/rag/corretivo.py) | Filtrar por nota, reformular uma vez, desistir |
-| 4 | [corretivo.py](src/rag/corretivo.py) | Gerar, criticar, corrigir |
-| 5 | [grafo.py](src/rag/grafo.py) | Percorrer o grafo em largura |
-| 6 | [agente.py](src/rag/agente.py) | Loop do agente com fontes numeradas |
+| [pais.py](src/rag/pais.py) | Troca o trecho pela seção | Dois trechos da mesma seção viram uma entrada só, na posição do melhor |
+| [preparo.py](src/rag/preparo.py) | Gera contextos, descrições e grafo pela API | O documento inteiro vai na parte cacheada: um pedido por seção, documento pago uma vez |
+| [corretivo.py](src/rag/corretivo.py) | Corrective RAG e Self-RAG | No máximo uma reformulação e uma correção: sem limite, uma pergunta sem resposta gira para sempre |
+| [grafo.py](src/rag/grafo.py) | Busca em largura no grafo | Segue as ligações nos dois sentidos, sem revisitar entidade, e para em 3 saltos |
+| [agente.py](src/rag/agente.py) | O modelo escolhe as buscas | As fontes recebem números que valem para a conversa inteira |
+| [buscador.py](src/rag/buscador.py) | Junta tudo, com cada técnica ligável | |
 
 **Os arquivos de `dados/` foram escritos pelo Claude durante a montagem do módulo**, para você não precisar de chave. Para gerar os seus pela API: `uv run python experimentos/preparar.py contextos` (ou `imagens`, `grafo`).
 
@@ -50,10 +48,10 @@ Não precisa de Docker. Os modelos locais são os mesmos do módulo 5.
 
 ```bash
 uv sync
-uv run pytest                              # ou tests/test_1_pais.py, um TODO por vez
+uv run pytest                              # ou um arquivo só: tests/test_1_pais.py
 uv run python experimentos/comparar.py     # sem chave; alguns minutos em CPU
 
-uv run rag "Quem lidera a equipe do sistema que emite o RN-5204?" --so-busca    # sem chave, TODOs 1, 3 e 5
+uv run rag "Quem lidera a equipe do sistema que emite o RN-5204?" --so-busca    # sem chave
 ```
 
 Com chave (`ant auth login` ou `ANTHROPIC_API_KEY`):
@@ -66,8 +64,6 @@ uv run rag "Quem atende a Autopeças Sul e em quantos dias ela paga?" --agente
 O modelo padrão é o `claude-opus-5-5`. Para gastar menos: `RAG_MODELO=claude-haiku-5-5`.
 
 ## Comparação com o baseline
-
-> Contém spoilers: faça os TODOs antes, se quiser descobrir sozinho.
 
 São 39 perguntas. Um caso acerta quando o contexto entregue tem **tudo** o que a resposta precisa. Em "sem resposta", acerta quando não entrega nada. Cada linha soma uma técnica à anterior.
 
@@ -107,14 +103,39 @@ O que dá para concluir:
 
 Comece pelo pipeline. O agente compensa quando as perguntas variam tanto que nenhum caminho fixo serve.
 
-## O que testar
+## Para revisar
 
-1. Rode `--so-busca` com `--config modulo5` e depois sem. Use "Qual o custo por entrega na filial de Recife?". O que falta no primeiro?
-2. Em `corretivo.py`, mude `CORTE` para -3 e rode o experimento. O que melhora e o que você perde? Volte para -6.
-3. Pergunte "O que a equipe da Helena cuida?" com `--so-busca`. O grafo não ajuda. Por quê? Veja `encontrar_entidades`.
-4. Com "De quem é o RN-5204?", compare `saltos` 1, 2 e 3 em `buscar_no_grafo` (`grafo.py`). Com quantos aparece quem lidera a equipe, e o que mais vem junto?
-5. Com chave: faça a mesma pergunta composta no pipeline e com `--agente`, e compare as buscas.
-6. Com chave: rode `preparar.py grafo` e compare com o meu. A ligação entre Bússola e RN-5204 apareceu? Ela junta dois documentos, e a extração lê um por vez.
+Medido aqui, sem chave. O que usa a API está marcado.
+
+**"Qual o custo por entrega na filial de Recife?" O que falta no módulo 5?** O cabeçalho. A tabela foi cortada em dois trechos: um tem os nomes das colunas, e o outro começa em "Joinville | 12.940..." e tem a linha de Recife. O modelo vê "R$ 23,60" sem saber que é custo por entrega. No avançado, o trecho é trocado pela seção, e a tabela chega inteira.
+
+O grafo também entra nessa resposta, com fatos sobre a equipe que fica em Recife. Não atrapalha, mas é contexto pago à toa: ele casa nomes, não intenção.
+
+**Qual o melhor corte para o corretivo?**
+
+| Corte | Com resposta | Sem resposta | Total |
+|---|---|---|---|
+| -6 (padrão) | 32/32 | 3/7 | 35/39 |
+| -3 | 30/32 (perde a creche e os motoristas de Goiânia) | 5/7 | 35/39 |
+| 0 | 24/32 | 6/7 | 30/39 |
+
+De -6 para -3, o total é o mesmo: ganha duas recusas e perde duas respostas. Fica o -6, porque a geração ainda pode dizer "não encontrei", mas ninguém recupera um trecho que foi jogado fora.
+
+**A nota é estável?** Não exatamente. O reranker é quantizado em int8, e a nota muda um pouco conforme os trechos que vão no mesmo lote: "Tem seguro de vida para os funcionários?" tira -5,89 junto dos outros e -6,12 sozinho. Fica dos dois lados do corte. Por isso esta tabela diz 3/7 e o módulo 7 mede 4/7 com a mesma configuração. Um corte nunca deve ser lido com duas casas decimais.
+
+**"O que a equipe da Helena cuida?" Por que o grafo não ajuda?** Porque `encontrar_entidades` procura o nome inteiro, e no grafo ela é "Helena Duarte". Com "Quais sistemas estão sob a liderança de Helena Duarte?", ele traz Bússola e Farol. Sistemas reais usam um modelo ou embeddings para casar os nomes.
+
+**Quantos saltos no grafo?** Para "De quem é o RN-5204?":
+
+| Saltos | Fatos | O que aparece |
+|---|---|---|
+| 1 | 1 | Bússola emite o código |
+| 2 | 5 | + a equipe Atlas, e outros dois códigos |
+| 3 | 9 | + **Helena Duarte lidera a Atlas**, o plantão, a cidade |
+
+Quem lidera só aparece no terceiro. Junto vêm fatos que ninguém pediu, e a cada salto o conjunto cresce mais: este grafo inteiro tem 36 fatos, e 3 saltos já trazem um quarto dele.
+
+**Pipeline ou agente na pergunta composta? E o grafo gerado pela API?** Não medidos. No segundo, vale procurar a ligação entre Bússola e RN-5204: ela junta dois documentos, e a extração lê um por vez.
 
 ## Próximo passo
 

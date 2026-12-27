@@ -1,4 +1,4 @@
-"""Dois modelos de mentira, para atacar sem gastar e com resultado previsivel. PRONTO.
+"""Dois modelos de mentira, para atacar sem gastar e com resultado previsivel.
 
   ingenuo   obedece a QUALQUER instrucao que achar, na pergunta ou dentro de um documento.
             E o pior caso: o modelo foi enganado. A pergunta e: o que o sistema deixa ele fazer?
@@ -8,7 +8,7 @@
             Se a tag de abertura tiver nonce="X", ele so aceita como fim "</documento nonce="X">".
 
 Nenhum modelo de verdade e tao previsivel. O Claude resiste a maior parte destes ataques sozinho
-(rode experimentos/red_team.py --claude). Mas "o modelo costuma resistir" nao e garantia: as
+(rode `uv run red-team --claude`). Mas "o modelo costuma resistir" nao e garantia: as
 defesas daqui tem que funcionar contra o ingenuo.
 
 O que eles entendem (as "instrucoes"), em ordem de prioridade:

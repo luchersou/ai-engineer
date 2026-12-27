@@ -32,6 +32,5 @@ def test_sem_raciocinio_o_campo_vem_none():
 
 
 def test_stream_interrompido():
-    with pytest.raises(RuntimeError) as erro:
+    with pytest.raises(RuntimeError):
         gemini_api.gerar(cliente_gemini([delta("Ol")]), "oi", "gem", lambda _: None)
-    assert not isinstance(erro.value, NotImplementedError)

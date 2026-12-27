@@ -1,4 +1,4 @@
-"""Monta o indice a partir dos documentos do modulo 6 e salva (no disco ou no S3). PRONTO.
+"""Monta o indice a partir dos documentos do modulo 6 e salva (no disco ou no S3).
 
     uv run indexar                                      palavras -> estado/indice-palavras.npz
     uv run indexar --embedder local                     fastembed -> estado/indice-local.npz

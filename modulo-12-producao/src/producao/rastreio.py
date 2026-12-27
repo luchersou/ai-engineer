@@ -1,10 +1,10 @@
-"""Traces com OpenTelemetry. PRONTO.
+"""Traces com OpenTelemetry.
 
 Metrica responde "quanto e quantas vezes" (agregado). Trace responde "o que aconteceu NESTA
 requisicao": uma arvore de spans, cada um com inicio, fim e atributos.
 
   POST /perguntar/stream                        (span HTTP, criado pela instrumentacao do FastAPI)
-    rag.responder                               (os spans abaixo sao o TODO 5)
+    rag.responder                               (os spans daqui para baixo: servico.py)
       rag.buscar      fontes=[...], trechos=4
       rag.gerar       gen_ai.request.model=claude-opus-5-5, tokens..., eventos: fallback, primeiro_token
 

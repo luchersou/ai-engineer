@@ -1,7 +1,4 @@
-"""Chamadas ao modelo e geracao da resposta. PRONTO.
-
-Atencao: contem uma solucao dos TODOs 3, 4 e 5 do modulo 4.
-"""
+"""Chamadas ao modelo e geracao da resposta (o mesmo pipeline do modulo 4)."""
 
 import os
 import re

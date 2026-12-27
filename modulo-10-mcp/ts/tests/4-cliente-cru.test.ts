@@ -1,7 +1,7 @@
 /**
- * TODO 4: requisitar e receber. Sobe o servidor-eco.ts como processo de verdade.
+ * requisitar e receber. Sobe o servidor-eco.ts como processo de verdade.
  *
- * O aperto de mao (TODO 5) e feito aqui "na mao", para este teste nao depender dele.
+ * O aperto de mao e feito aqui "na mao", para este teste nao depender do `iniciar`.
  */
 
 import { fileURLToPath } from "node:url";
