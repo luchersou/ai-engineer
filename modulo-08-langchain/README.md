@@ -1,6 +1,6 @@
 # Módulo 8: LangChain
 
-O RAG do módulo 5, refeito com LangChain. Mesmos documentos, mesmas perguntas, mesma régua. O objetivo não é só aprender o framework: é ver, peça por peça, o que ele dá e o que ele cobra, comparando com o código que você já escreveu.
+O RAG do módulo 5, refeito com LangChain. Mesmos documentos, mesmas perguntas, mesma régua. O objetivo não é só aprender o framework: é ver, peça por peça, o que ele dá e o que ele cobra, comparando com o código dos módulos anteriores.
 
 Os documentos e as perguntas são lidos direto da pasta do módulo 5. Nada foi copiado.
 
@@ -31,13 +31,13 @@ cadeia | (lambda x: x[:4])                                # função comum vira 
 | Módulo 5 (na unha) | LangChain | Onde |
 |---|---|---|
 | `Documento`, `Trecho` (dataclasses) | `Document`: `page_content` + `metadata` livre | todo lugar |
-| `ler_documentos()` | `BaseLoader.lazy_load()` | TODO 1 |
-| `chunk_por_estrutura` | `MarkdownHeaderTextSplitter` + `RecursiveCharacterTextSplitter` | TODO 2 |
-| `BM25` | `BaseRetriever` sobre `rank_bm25` | TODO 3 |
-| `reordenar` | `BaseDocumentCompressor` | TODO 4 |
-| `responder` | `PROMPT \| llm \| StrOutputParser()` | TODO 5 |
-| `buscar_com_variacoes` | `buscador.batch(...)` + RRF | TODO 6 |
-| `Embedder` | `Embeddings` (2 métodos) | pronto |
+| `ler_documentos()` | `BaseLoader.lazy_load()` | [leitores.py](src/rag_lc/leitores.py) |
+| `chunk_por_estrutura` | `MarkdownHeaderTextSplitter` + `RecursiveCharacterTextSplitter` | [corte.py](src/rag_lc/corte.py) |
+| `BM25` | `BaseRetriever` sobre `rank_bm25` | [lexica.py](src/rag_lc/lexica.py) |
+| `reordenar` | `BaseDocumentCompressor` | [modelos.py](src/rag_lc/modelos.py) |
+| `responder` | `PROMPT \| llm \| StrOutputParser()` | [cadeia.py](src/rag_lc/cadeia.py) |
+| `buscar_com_variacoes` | `buscador.batch(...)` + RRF | [consulta.py](src/rag_lc/consulta.py) |
+| `Embedder` | `Embeddings` (2 métodos) | [modelos.py](src/rag_lc/modelos.py) |
 | vetores + `top_k` com filtro | `InMemoryVectorStore` + `filter=` | pronto |
 | `rrf` | `EnsembleRetriever` | pronto |
 | JSON schema na mão | `with_structured_output(Pydantic)` | pronto |
@@ -93,32 +93,30 @@ Cada uma delas mudaria o resultado **sem dar erro**:
 | Cada vector store tem o seu formato de filtro: função no InMemory, dict no PGVector | comentário em `busca.py` |
 | `with_structured_output` usa tool calling por padrão, não a saída estruturada nativa | `method="json_schema"` |
 | `PyPDFLoader` devolve texto corrido, sem títulos, e o chunking por estrutura precisa deles | leitores do módulo 5, dentro de um `BaseLoader` |
-| O splitter não conhece o metadata do documento: perde `vigente` se você não levar junto | TODO 2 |
+| O splitter não conhece o metadata do documento: perde `vigente` se você não levar junto | [corte.py](src/rag_lc/corte.py) |
 | `ContextualCompressionRetriever` só aceita um `BaseRetriever`, não um funil montado com `\|` | `com_rerank`, com `RunnableParallel` |
 
 ## O que foi feito
 
-Prontos: leitores de PDF e HTML, tokenizador, embeddings e cross-encoder locais, funil, prompts, reescrita, multi-query, HyDE, CLI e experimento. Ficaram 6 TODOs:
+| Arquivo | Interface do LangChain |
+|---|---|
+| [leitores.py](src/rag_lc/leitores.py) | `BaseLoader.lazy_load`: gerador de `Document` |
+| [corte.py](src/rag_lc/corte.py) | Dois splitters em sequência, levando o metadata |
+| [lexica.py](src/rag_lc/lexica.py) | `BaseRetriever._get_relevant_documents` |
+| [modelos.py](src/rag_lc/modelos.py) | `Embeddings` e `BaseDocumentCompressor.compress_documents` |
+| [busca.py](src/rag_lc/busca.py) | O funil inteiro como um `Runnable` |
+| [cadeia.py](src/rag_lc/cadeia.py) | LCEL: `assign`, `\|`, `RunnableBranch` |
+| [consulta.py](src/rag_lc/consulta.py) | `batch` e `RunnableLambda`: reescrita, multi-query, HyDE |
 
-| # | Arquivo | Interface que você vai aprender |
-|---|---|---|
-| 1 | [leitores.py](src/rag_lc/leitores.py) | `BaseLoader.lazy_load`: gerador de `Document` |
-| 2 | [corte.py](src/rag_lc/corte.py) | Dois splitters em sequência, levando o metadata |
-| 3 | [lexica.py](src/rag_lc/lexica.py) | `BaseRetriever._get_relevant_documents` |
-| 4 | [modelos.py](src/rag_lc/modelos.py) | `BaseDocumentCompressor.compress_documents` |
-| 5 | [cadeia.py](src/rag_lc/cadeia.py) | LCEL: `assign`, `\|`, `RunnableBranch` |
-| 6 | [consulta.py](src/rag_lc/consulta.py) | `batch` e `RunnableLambda` |
-
-Os TODOs 1 a 4 destravam a busca e o experimento. O 5 destrava a resposta.
-
-Atenção: `fundir`, em `consulta.py`, é uma solução do TODO 4 do módulo 5 (RRF).
+Leia cada um ao lado do arquivo correspondente do módulo 5 (tabela "Do módulo 5 para cá").
 
 ## Como rodar
 
 ```bash
 uv sync
-uv run pytest                                 # ou tests/test_1_leitor.py, um TODO por vez
+uv run pytest                                 # ou um arquivo só: tests/test_1_leitor.py
 uv run python experimentos/comparar.py        # sem chave; ~2 min em CPU (o reranker é o lento)
+uv run --group evals python experimentos/avaliar_com_evals.py   # sem chave; a suíte do módulo 7
 
 uv run rag-lc "o que é RN-5204?" --so-busca   # sem chave
 uv run rag-lc "diária de hotel" --so-busca --antigos
@@ -136,9 +134,7 @@ O modelo padrão é o `claude-opus-5-5`. Para gastar menos: `RAG_MODELO=claude-h
 
 ## Resultados
 
-> Contém spoilers: faça os TODOs 1 a 4 antes, se quiser descobrir sozinho.
-
-`experimentos/comparar.py`, com uma solução dos TODOs. As 36 perguntas do módulo 5, com a régua dele:
+`experimentos/comparar.py`. As 36 perguntas do módulo 5, com a régua dele:
 
 | Configuração | Acerto@1 | Acerto@4 | Versão | Literal | Paráfrase | Tempo |
 |---|---|---|---|---|---|---|
@@ -170,15 +166,41 @@ Por que a profundidade importa no RRF: com listas de 10, um trecho que está em 
 
 Na prática, o que mais rendeu aqui foi a **interface**: escrever um `BaseRetriever` ou um `BaseDocumentCompressor` é rápido, e a peça encaixa em tudo. Os componentes prontos ajudaram menos: dois deles mudavam o resultado sem avisar.
 
-## O que testar
+## Para revisar
 
-1. No REPL (`uv run python`), monte a cadeia do TODO 5 e rode `cadeia.batch([{"pergunta": p} for p in tres_perguntas])`. Compare o tempo com três `invoke` seguidos.
-2. Troque `StrOutputParser()` por nada no TODO 5. O que chega em `resposta`? Por que o parser existe?
-3. Em `busca.py`, tire o `id_key="id"` do `EnsembleRetriever` e rode o experimento com `--erros`. Alguma pergunta de versão muda?
-4. Rode `from langchain_core.globals import set_debug; set_debug(True)` antes de `cadeia.invoke(...)`. Quantas etapas aparecem? Qual é o prompt que chega ao modelo?
-5. Com chave: em `consulta.py`, troque `method="json_schema"` por `"function_calling"`. A saída muda? E o que vai na requisição (use o `set_debug` de novo)?
-6. Com chave: rode `for pedaco in cadeia.stream({"pergunta": "..."}): print(pedaco)`. O que vem em cada pedaço? As fontes chegam antes da resposta? Como a CLI mostraria a resposta enquanto ela é escrita?
-7. Desafio: avalie a versão LangChain com a suíte do módulo 7. Do que o módulo 7 precisaria para importar outro buscador?
+Medido com modelos falsos e com a busca local. O que depende da API está marcado.
+
+**Quanto o `batch` economiza?** Três perguntas, com um modelo falso que leva 1 s: `batch` 1,0 s, três `invoke` 3,0 s. São threads, então o ganho vem de esperar a rede. Reranker em CPU não acelera assim.
+
+**Para que serve o `StrOutputParser`?** Sem ele, `resposta` seria um `AIMessage`, com texto, uso de tokens e metadados. O parser entrega só a string, e também no `stream`, pedaço por pedaço.
+
+**O que vem em cada pedaço do `stream`?** Um dict com a chave que mudou:
+
+```
+{'pergunta': 'q'}
+{'fontes': [Document(...)]}      as fontes chegam ANTES da resposta
+{'resposta': 'O'}
+{'resposta': 'i'}
+```
+
+Uma interface pode mostrar as fontes e já ir escrevendo a resposta. É o que o módulo 12 faz à mão, com eventos SSE.
+
+**O `id_key` do `EnsembleRetriever` muda alguma pergunta?** Nestas 36, nenhuma, nem com os manuais revogados incluídos. O defeito existe (dois trechos de texto igual viram um só), mas estes documentos não têm parágrafos repetidos palavra por palavra. Continua no código porque a falha seria silenciosa quando aparecesse.
+
+**Onde ver o prompt que chegou ao modelo?** `from langchain_core.globals import set_debug; set_debug(True)` antes do `invoke`. Cada etapa da cadeia aparece com entrada e saída. É a resposta para a maior queixa contra o framework: não saber o que ele manda.
+
+**`json_schema` ou `function_calling`?** O primeiro usa a saída estruturada nativa, em que a API garante o formato. O segundo declara uma tool falsa e pede que o modelo a chame. (Não medido.)
+
+### A suíte do módulo 7 na versão LangChain
+
+O módulo 7 não precisou mudar. Ele só usa `buscador.buscar(pergunta, k).trechos`, e um adaptador de dez linhas ([avaliar_com_evals.py](experimentos/avaliar_com_evals.py)) dá essa cara ao funil do LangChain.
+
+| | recall@4 | completo | MRR | nDCG@4 | recall@10 | contexto |
+|---|---|---|---|---|---|---|
+| Módulo 5, na unha | 0,62 | 0,56 | 0,55 | 0,58 | 0,65 | 890 car. |
+| Módulo 8, LangChain | 0,65 | 0,59 | 0,57 | 0,59 | 0,69 | 1061 car. |
+
+Melhorou? **Não.** As três perguntas com nota diferente receberam **os mesmos trechos, na mesma ordem**. O que muda é que aqui o título da seção faz parte do texto (`page_content`), e no módulo 6 ele fica à parte. Quando a evidência é "Prisma" e "Prisma" só está no título, uma versão marca ponto e a outra não. Quem mudou foi a régua. É a mesma lição da profundidade das listas: antes de comemorar um número, veja o que ele contou.
 
 ## Próximo passo
 

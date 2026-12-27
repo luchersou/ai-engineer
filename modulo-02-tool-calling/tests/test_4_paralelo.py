@@ -1,5 +1,3 @@
-"""Precisa do TODO 2 pronto."""
-
 import threading
 import time
 

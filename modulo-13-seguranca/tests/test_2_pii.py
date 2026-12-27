@@ -1,4 +1,4 @@
-"""TODO 2: achar e mascarar dados pessoais."""
+"""Achar e mascarar dados pessoais."""
 
 import pytest
 

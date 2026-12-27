@@ -78,11 +78,8 @@ print(f"{'':<24} {'':>9} {'':>9}   {'acerto@1 por tipo de pergunta':^32}")
 print(f"{'configuracao':<24} {'acerto@1':>9} {f'acerto@{K}':>9}   "
       + " ".join(f"{t:>10}" for t in TIPOS) + f" {'tempo':>10}")
 for nome, config, modelo in configuracoes:
-    try:
-        buscador = Buscador(documentos, config, embedder, Reranker(modelo) if modelo else None)
-        avaliar(nome, lambda p: buscador.buscar(p, K))
-    except NotImplementedError as erro:
-        print(f"{nome:<24} {erro}")
+    buscador = Buscador(documentos, config, embedder, Reranker(modelo) if modelo else None)
+    avaliar(nome, lambda p: buscador.buscar(p, K))
 
 if "--llm" in sys.argv:
     import anthropic

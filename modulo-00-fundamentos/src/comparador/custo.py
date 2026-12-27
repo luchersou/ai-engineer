@@ -26,8 +26,10 @@ PRECOS: dict[str, Preco] = {
 def calcular_custo(modelo: str, tokens_entrada: int, tokens_saida: int) -> float | None:
     """Custo em dolares, ou None se o modelo nao esta na tabela (ex.: local).
 
-    TODO 1: implemente.
-      - O preco e por 1 milhao de tokens, e entrada e saida tem precos diferentes.
-      - Modelo desconhecido devolve None, nao 0: "nao sei" e diferente de "gratis".
+    None e nao 0: "nao sei o preco" e diferente de "e gratis".
     """
-    raise NotImplementedError("TODO 1: calcular_custo")
+    preco = PRECOS.get(modelo)
+    if preco is None:
+        return None
+    # O preco e por 1 milhao de tokens, e a saida custa mais que a entrada.
+    return (tokens_entrada * preco.entrada + tokens_saida * preco.saida) / 1_000_000

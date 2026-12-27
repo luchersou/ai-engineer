@@ -1,4 +1,4 @@
-"""TODO 3: fallback entre provedores."""
+"""Fallback entre provedores."""
 
 import pytest
 from falsos import provedor

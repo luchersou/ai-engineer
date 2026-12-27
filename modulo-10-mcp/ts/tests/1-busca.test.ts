@@ -1,4 +1,4 @@
-/** TODO 1: a tool buscar_documentos. */
+/** A tool buscar_documentos. */
 
 import { expect, test } from "vitest";
 

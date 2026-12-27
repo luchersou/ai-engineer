@@ -1,4 +1,4 @@
-"""TODO 6: as protecoes de custo (confere o template do CloudFormation)."""
+"""As protecoes de custo (confere o template do CloudFormation)."""
 
 
 def test_api_com_limite_de_taxa(sintetizar):

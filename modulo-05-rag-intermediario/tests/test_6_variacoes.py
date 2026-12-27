@@ -1,5 +1,3 @@
-"""Precisa do TODO 4 (rrf) pronto."""
-
 from rag.consulta import buscar_com_variacoes
 from rag.tipos import Trecho
 

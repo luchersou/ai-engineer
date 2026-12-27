@@ -1,4 +1,4 @@
-"""TODO 5: aplicar_lora (e fundir_tudo, que usa o TODO 4)."""
+"""aplicar_lora e fundir_tudo."""
 
 import pytest
 import torch
@@ -38,6 +38,17 @@ def test_saida_nao_muda_no_inicio():
     antes = m(x)
     aplicar_lora(m)
     assert torch.allclose(m(x), antes)
+
+
+def test_a_mesma_semente_da_o_mesmo_ponto_de_partida():
+    def sorteado(semente, antes):
+        torch.manual_seed(antes)  # o que rodou antes nao pode mudar o resultado
+        m = MiniBert()
+        aplicar_lora(m, semente=semente)
+        return next(p for n, p in m.named_parameters() if n.endswith(".A"))
+
+    assert torch.equal(sorteado(0, antes=1), sorteado(0, antes=2))
+    assert not torch.equal(sorteado(0, antes=1), sorteado(1, antes=1))
 
 
 def test_alvo_inexistente_e_erro():

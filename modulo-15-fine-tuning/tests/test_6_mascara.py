@@ -1,4 +1,4 @@
-"""TODO 6: mascara_de_perda."""
+"""mascara_de_perda."""
 
 from ajuste.instrucoes import IGNORAR, mascara_de_perda
 

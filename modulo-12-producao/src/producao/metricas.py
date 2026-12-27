@@ -37,16 +37,13 @@ class Metricas:
         self.limitadas = Counter("rag_limitadas", "Requisicoes recusadas pelo rate limit (429)", registry=r)
 
     def registrar_resposta(self, uso: Uso, segundos_primeiro_token: float) -> None:
-        """TODO 4: registra uma resposta gerada por um provedor.
+        """Tokens, custo e tempo ate o primeiro token de uma resposta gerada por um provedor.
 
-          - self.tokens: some uso.entrada com tipo="entrada" e uso.saida com tipo="saida",
-            com labels provedor=uso.provedor, modelo=uso.modelo.
-            (Counter: self.tokens.labels(provedor=..., modelo=..., tipo=...).inc(n))
-          - self.dolares: some custo(uso.modelo, uso.entrada, uso.saida), labels provedor e modelo.
-          - self.primeiro_token: observe segundos_primeiro_token, label provedor.
-            (Histogram: .labels(provedor=...).observe(segundos))
-
-        Por que custo e uma metrica, e nao so uma linha de log: com ela o Grafana responde
-        "quanto gastamos na ultima hora, por modelo?" e dispara alerta se o gasto disparar.
+        Por que custo e uma metrica, e nao so uma linha de log: com ela o Grafana responde "quanto
+        gastamos na ultima hora, por modelo?" e dispara um alerta se o gasto disparar.
         """
-        raise NotImplementedError("TODO 4: metricas de uma resposta")
+        quem = {"provedor": uso.provedor, "modelo": uso.modelo}
+        self.tokens.labels(**quem, tipo="entrada").inc(uso.entrada)
+        self.tokens.labels(**quem, tipo="saida").inc(uso.saida)
+        self.dolares.labels(**quem).inc(custo(uso.modelo, uso.entrada, uso.saida))
+        self.primeiro_token.labels(provedor=uso.provedor).observe(segundos_primeiro_token)

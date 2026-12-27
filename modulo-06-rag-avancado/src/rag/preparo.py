@@ -19,21 +19,26 @@ SYSTEM_CONTEXTO = (
 def montar_pedido_de_contexto(documento: str, trecho: str) -> list[dict]:
     """Contextual retrieval: a lista `messages` que pede o contexto de UM trecho.
 
-    TODO 2: devolva uma unica mensagem "user" com DOIS blocos de texto, nesta ordem:
-      1. {"type": "text", "text": "<documento>\\n...\\n</documento>",
-          "cache_control": {"type": "ephemeral"}}
-      2. {"type": "text", "text": "<trecho>\\n...\\n</trecho>"}
-
     Por que dois blocos e nesta ordem? Um documento com 50 trechos e enviado 50 vezes. Com
     prompt caching, da segunda em diante a API cobra so uma fracao do preco pelo que ja viu. Mas o
     cache vale para o COMECO identico do pedido: o que muda (o trecho) tem que ficar depois.
     Documentos curtos demais (o minimo depende do modelo) nao entram no cache.
     """
-    raise NotImplementedError("TODO 2: montar_pedido_de_contexto")
+    return [{
+        "role": "user",
+        "content": [
+            {
+                "type": "text",
+                "text": f"<documento>\n{documento}\n</documento>",
+                "cache_control": {"type": "ephemeral"},  # guarda tudo ate aqui
+            },
+            {"type": "text", "text": f"<trecho>\n{trecho}\n</trecho>"},
+        ],
+    }]
 
 
 def gerar_contexto(cliente, documento: str, trecho: str) -> str:
-    """PRONTO, usa o TODO 2."""
+    """A frase que situa o trecho; vai para o indice, nao para a resposta."""
     r = chamar(cliente, system=SYSTEM_CONTEXTO, mensagens=montar_pedido_de_contexto(documento, trecho))
     return texto_de(r).strip()
 
@@ -44,7 +49,7 @@ def bloco_de_imagem(caminho: Path) -> dict:
 
 
 def descrever_imagem(cliente, caminho: Path) -> str:
-    """RAG multimodal, PRONTO: a imagem e achada pelo texto da descricao.
+    """RAG multimodal: a imagem e achada pelo texto da descricao.
 
     A descricao serve para BUSCAR. Na hora de responder, o modelo recebe a imagem de
     verdade, porque toda descricao deixa algo de fora.
@@ -77,7 +82,7 @@ SCHEMA_TRIPLAS = {
 
 
 def extrair_triplas(cliente, documento: str) -> list[dict]:
-    """GraphRAG, PRONTO: texto vira fatos no formato (origem, relacao, destino)."""
+    """GraphRAG: texto vira fatos no formato (origem, relacao, destino)."""
     r = chamar(
         cliente,
         system="Extraia do documento as relacoes entre pessoas, equipes, sistemas, clientes, contratos, "

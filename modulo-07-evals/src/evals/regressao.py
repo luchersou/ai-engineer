@@ -16,21 +16,27 @@ def verificar_regressao(
     baseline: dict[str, dict[str, float]],
     tolerancia: float = 0.02,
 ) -> list[str]:
-    """TODO 6: devolva a lista de problemas. Lista vazia: pode passar.
+    """A lista de problemas. Lista vazia: pode passar.
 
-    Os dois dicionarios sao {config: {metrica: valor}}, por exemplo
-    {"modulo5": {"recall@4": 0.81, "mrr": 0.77}}. Para cada config e metrica do BASELINE:
-
-      - config ausente em `atual`:   "modulo5: nao rodou"
-      - metrica ausente:             "modulo5 mrr: sumiu"
-      - atual < baseline - tolerancia: "modulo5 mrr: 0.77 -> 0.70"   (duas casas)
-
-    Melhorar nao e problema. Config ou metrica nova, que o baseline nao tem, tambem nao.
+    Os dois dicionarios sao {config: {metrica: valor}}. Quem manda e o BASELINE: melhorar nao
+    e problema, e config ou metrica nova tambem nao. Mas algo que SUMIU e: sem isto, apagar
+    uma metrica seria um jeito de deixar o CI verde.
 
     Por que uma tolerancia: com poucas perguntas, uma a mais ou a menos mexe muito na media.
     Sem folga, o CI fica vermelho por ruido e as pessoas aprendem a ignora-lo.
     """
-    raise NotImplementedError("TODO 6: verificar_regressao")
+    problemas = []
+    for config, metricas in baseline.items():
+        if config not in atual:
+            problemas.append(f"{config}: nao rodou")
+            continue
+        for metrica, antes in metricas.items():
+            agora = atual[config].get(metrica)
+            if agora is None:
+                problemas.append(f"{config} {metrica}: sumiu")
+            elif agora < antes - tolerancia:
+                problemas.append(f"{config} {metrica}: {antes:.2f} -> {agora:.2f}")
+    return problemas
 
 
 def ler_baseline(caminho: Path = BASELINE) -> dict | None:

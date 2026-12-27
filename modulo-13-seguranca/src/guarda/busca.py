@@ -1,4 +1,4 @@
-"""Busca por palavras nos documentos do modulo 6. PRONTO.
+"""Busca por palavras nos documentos do modulo 6.
 
 Nada de embedding aqui: o assunto do modulo e o que acontece DEPOIS da busca. Basta que o
 documento envenenado de cada ataque seja achado, e ele e escrito para isso.

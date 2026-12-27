@@ -1,4 +1,4 @@
-"""Ja passa: cobre o que veio implementado."""
+"""A base: provedor da Anthropic e softmax."""
 
 from types import SimpleNamespace as NS
 

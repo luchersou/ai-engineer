@@ -22,10 +22,8 @@ def mostrar(titulo: str, probs: dict[str, float]) -> None:
 def simular() -> None:
     for t in (0, 0.5, 1.0, 2.0):
         mostrar(f"temperature={t}", softmax(LOGITS, t))
-    try:
-        mostrar("temperature=1.0, top_p=0.9", aplicar_top_p(softmax(LOGITS), 0.9))
-    except NotImplementedError as erro:
-        print(f"\n[{erro}]")
+    mostrar("temperature=1.0, top_p=0.9", aplicar_top_p(softmax(LOGITS), 0.9))
+    mostrar("temperature=2.0, top_p=0.9", aplicar_top_p(softmax(LOGITS, 2.0), 0.9))
 
 
 def testar_no_ollama(modelo: str) -> None:

@@ -1,4 +1,4 @@
-"""Monta dist/lambda: o codigo de src/rag_aws + numpy para Linux ARM (a Lambda roda la). PRONTO.
+"""Monta dist/lambda: o codigo de src/rag_aws + numpy para Linux ARM (a Lambda roda la).
 
     uv run python scripts/empacotar.py
 

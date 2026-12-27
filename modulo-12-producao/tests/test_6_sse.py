@@ -1,4 +1,4 @@
-"""TODO 6: o streaming em SSE."""
+"""O streaming em SSE."""
 
 import json
 

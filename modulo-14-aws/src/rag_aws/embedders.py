@@ -1,4 +1,4 @@
-"""Os embedders que nao sao do Bedrock. PRONTO.
+"""Os embedders que nao sao do Bedrock.
 
   palavras   "hashing trick": cada palavra cai numa das 512 posicoes do vetor. So numpy, roda em
              qualquer lugar (inclusive na Lambda) e nao custa nada. E fraco: "prazo" e "tempo" nao

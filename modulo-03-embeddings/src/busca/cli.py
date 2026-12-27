@@ -58,8 +58,6 @@ def main() -> None:
         else:
             for a in buscar(args.pergunta, args.modelo, args.onde, args.k):
                 print(f"{a.similaridade:6.3f}  {a.texto}")
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except psycopg.OperationalError as erro:
         sys.exit(f"Sem conexao com o Postgres. Rode `docker compose up -d --wait`.\n{erro}")
     except psycopg.errors.UndefinedTable:

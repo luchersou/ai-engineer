@@ -1,11 +1,11 @@
-"""Linha de comando. PRONTO.
+"""Linha de comando.
 
-    uv run ajuste vazamento            treino x teste (TODO 2)
+    uv run ajuste vazamento            treino x teste
     uv run ajuste base                 mede o embedder original
-    uv run ajuste treinar              fine-tune completo (TODOs 1, 2, 3)
-    uv run ajuste treinar --lora       so os adaptadores LoRA (e 4, 5)
+    uv run ajuste treinar              fine-tune completo
+    uv run ajuste treinar --lora       so os adaptadores LoRA
     uv run ajuste comparar             lado a lado
-    uv run ajuste instrucoes           dataset de SFT em JSONL (TODOs 1 e 6)
+    uv run ajuste instrucoes           dataset de SFT em JSONL
 """
 
 import argparse
@@ -70,9 +70,10 @@ def treinar(a) -> None:
     if a.lora:
         from .lora import aplicar_lora
 
-        aplicar_lora(modelo, r=a.r, alpha=2 * a.r)
+        aplicar_lora(modelo, r=a.r, alpha=2 * a.r, semente=a.semente)
     print(f"{len(pares)} pares, {nome}, {a.epocas} epocas, lote {a.lote}, taxa {taxa:g}")
-    rel = laco(modelo, pares, epocas=a.epocas, lote=a.lote, taxa=taxa)
+    rel = laco(modelo, pares, epocas=a.epocas, lote=a.lote, taxa=taxa, semente=a.semente,
+               com_negativos=not a.sem_negativos)
     print(f"  {rel.treinaveis:,} de {rel.total:,} parametros treinados ({rel.treinaveis / rel.total:.2%}), "
           f"{rel.segundos:.0f}s")
 
@@ -156,6 +157,8 @@ def main() -> None:
     t.add_argument("--lote", type=int, default=16)
     t.add_argument("--taxa", type=float)
     t.add_argument("--r", type=int, default=8)
+    t.add_argument("--semente", type=int, default=0, help="mude para ver quanto do resultado e sorte")
+    t.add_argument("--sem-negativos", action="store_true", help="so os negativos do proprio lote")
     sub.add_parser("comparar")
     sub.add_parser("instrucoes")
     a = p.parse_args()

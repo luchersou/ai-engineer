@@ -1,5 +1,5 @@
 /**
- * Cliente MCP com o SDK. PRONTO. Compare com cliente-cru.ts, que faz o mesmo na mao.
+ * Cliente MCP com o SDK. Compare com cliente-cru.ts, que faz o mesmo na mao.
  *
  *   node src/cliente.ts "quem atende a Autopecas Sul?"            # sobe o servidor por stdio
  *   node src/cliente.ts --http "quem atende a Autopecas Sul?"     # usa o servidor http ja rodando

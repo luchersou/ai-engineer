@@ -24,27 +24,26 @@ export interface Concessao {
 }
 
 /**
- * TODO 3: o verificador de tokens.
+ * O verificador de tokens. Responde "de quem e este token e o que ele diz", e nada mais.
  *
- * Devolva { verifyAccessToken: async (token) => AuthInfo }, que:
- *   - token fora de `tokens`: lanca new OAuthError(OAuthErrorCode.InvalidToken, "mensagem").
- *     Tem que ser OAuthError: o SDK transforma em 401 com o desafio WWW-Authenticate. Qualquer
- *     outro erro vira 500, e o cliente nao sabe que precisa de outro token.
- *   - token conhecido: devolve o AuthInfo
- *       { token, clientId: cliente, scopes: escopos, expiresAt: expiraEm, resource: new URL(recurso) }
+ * Quem confere escopo, validade e audiencia e o requireBearerAuth (http.ts), comparando
+ * `requiredScopes` e `expectedResource` com o AuthInfo devolvido aqui.
  *
- * Repare no que o verificador NAO faz: conferir escopo, validade e audiencia. Isso e do
- * requireBearerAuth (http.ts), que recebe `requiredScopes` e `expectedResource` e compara com o
- * que voce devolveu. O verificador so responde "de quem e este token e o que ele diz".
- *
- * Por que a audiencia importa: sem ela, um token emitido para OUTRO servidor MCP (que voce
- * conectou no mesmo cliente) passaria aqui. Esse servidor poderia pegar o token que recebeu e
- * usar contra este ("token passthrough"). A spec do MCP proibe aceitar token de outra audiencia.
+ * Por que a audiencia (`resource`) importa: sem ela, um token emitido para OUTRO servidor MCP
+ * passaria aqui, e aquele servidor poderia usar contra este o token que recebeu ("token
+ * passthrough"). A spec do MCP proibe aceitar token de outra audiencia.
  */
 export function criarVerificador(tokens: Record<string, Concessao>): OAuthTokenVerifier {
   return {
     async verifyAccessToken(token: string): Promise<AuthInfo> {
-      throw new Error("TODO 3: verifyAccessToken");
+      // hasOwn e nao tokens[token]: "constructor" e "toString" existem em todo objeto.
+      if (!Object.hasOwn(tokens, token)) {
+        // Tem que ser OAuthError: vira 401 com o desafio WWW-Authenticate. Qualquer outro erro
+        // vira 500, e o cliente nao sabe que precisa de outro token.
+        throw new OAuthError(OAuthErrorCode.InvalidToken, "Token desconhecido");
+      }
+      const { cliente, escopos, recurso, expiraEm } = tokens[token];
+      return { token, clientId: cliente, scopes: escopos, expiresAt: expiraEm, resource: new URL(recurso) };
     },
   };
 }

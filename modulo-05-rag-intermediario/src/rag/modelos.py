@@ -1,4 +1,4 @@
-"""Modelos locais: embedding e reranker. PRONTO. Baixados uma vez para .cache/, na raiz."""
+"""Modelos locais: embedding e reranker. Baixados uma vez para .cache/, na raiz."""
 
 from pathlib import Path
 

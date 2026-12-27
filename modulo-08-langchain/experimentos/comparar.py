@@ -71,11 +71,8 @@ print(f"{len(casos)} perguntas\n")
 print(f"{'configuracao':<24} {'acerto@1':>9} {f'acerto@{K}':>9}   "
       + " ".join(f"{t:>10}" for t in TIPOS) + f" {'tempo':>10}")
 for nome, config in configuracoes:
-    try:
-        if config.chunking not in indices:
-            trechos = cortar(documentos, config)
-            indices[config.chunking] = (trechos, indexar(trechos, embeddings))
-        trechos, loja = indices[config.chunking]
-        avaliar(nome, montar_buscador(trechos, loja, config, reranker, K))
-    except NotImplementedError as erro:
-        print(f"{nome:<24} {erro}")
+    if config.chunking not in indices:
+        trechos = cortar(documentos, config)
+        indices[config.chunking] = (trechos, indexar(trechos, embeddings))
+    trechos, loja = indices[config.chunking]
+    avaliar(nome, montar_buscador(trechos, loja, config, reranker, K))

@@ -30,8 +30,6 @@ def comparar(cliente, pasta: Path, few_shot: bool) -> None:
             try:
                 r = funcao(cliente, texto, few_shot=few_shot)
                 campos = ("ok", r.tentativas, r.tokens_entrada, r.tokens_saida)
-            except NotImplementedError:
-                campos = ("TODO", "-", "-", "-")
             except (ValidationError, ExtracaoFalhou):
                 campos = ("invalido", "-", "-", "-")
             except RespostaInutilizavel:
@@ -57,8 +55,6 @@ def main() -> None:
         r = ABORDAGENS[args.abordagem](
             cliente, args.caminho.read_text(encoding="utf-8"), few_shot=args.few_shot
         )
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except ValidationError as erro:
         sys.exit(f"O modelo respondeu fora do contrato:\n{erro}")
     except (ExtracaoFalhou, RespostaInutilizavel, anthropic.APIError) as erro:

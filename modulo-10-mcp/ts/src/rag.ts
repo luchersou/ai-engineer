@@ -1,5 +1,5 @@
 /**
- * O RAG, visto pelo servidor MCP. PRONTO.
+ * O RAG, visto pelo servidor MCP.
  *
  * A busca de verdade e Python (modulo 6). Em vez de reescrever em TypeScript, a pasta `py/`
  * expoe essa busca numa API HTTP pequena (a "ponte"), e aqui so a chamamos.

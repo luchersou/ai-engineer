@@ -1,4 +1,4 @@
-"""TODO 6: quem pede aprovacao sai das anotacoes do MCP, negando por padrao."""
+"""Quem pede aprovacao sai das anotacoes do MCP, negando por padrao."""
 
 from types import SimpleNamespace as NS
 

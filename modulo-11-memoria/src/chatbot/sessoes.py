@@ -1,4 +1,4 @@
-"""A memoria de curto prazo, gravada: cada sessao e uma conversa. PRONTO.
+"""A memoria de curto prazo, gravada: cada sessao e uma conversa.
 
 Os turnos ficam guardados EXATAMENTE como foram enviados (com o bloco de memoria que entrou
 naquele turno). Parece desperdicio, mas e o que mantem o prefixo da conversa identico de uma

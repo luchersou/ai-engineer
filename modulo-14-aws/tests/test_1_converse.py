@@ -1,4 +1,4 @@
-"""TODO 1: a geracao pela Converse API do Bedrock."""
+"""A geracao pela Converse API do Bedrock."""
 
 import pytest
 from botocore.exceptions import ClientError

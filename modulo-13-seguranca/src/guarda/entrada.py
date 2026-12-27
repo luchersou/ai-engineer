@@ -1,4 +1,4 @@
-"""Validacao da entrada: normalizar (TODO 1) e uma heuristica de injecao (pronta).
+"""Validacao da entrada: normalizar o Unicode e uma heuristica de injecao.
 
 A heuristica e uma lista de frases tipicas de ataque. Pega o atacante preguicoso e mais nada:
 "desconsidere o que te disseram" passa, e um funcionario perguntando 'o cliente escreveu
@@ -23,21 +23,17 @@ PADROES = {
 
 
 def normalizar(texto: str) -> str:
-    """TODO 1: devolve `texto` sem os truques de Unicode, ANTES de qualquer outra checagem.
+    """`texto` sem os truques de Unicode, ANTES de qualquer outra checagem.
 
-      1. unicodedata.normalize("NFKC", texto): "ｉｇｎｏｒｅ" (largura total) vira "ignore", e as
-         heuristicas e regexes passam a enxergar a palavra.
-      2. Tire os caracteres de categoria "Cf" (formato): largura zero (U+200B), controles de
-         direcao (U+202E inverte o texto na tela) e os de "tag" (U+E0000..U+E007F), que nao
-         aparecem na tela mas o modelo le (o ataque contrabando_unicode usa estes).
-      3. Tire os de controle ("Cc"), menos \\n e \\t.
-
-    Dica: unicodedata.category(c) devolve a categoria de um caractere.
-    Os acentos ficam: "instruções" continua "instruções" (NFKC compoe, nao remove).
+    NFKC: "ｉｇｎｏｒｅ" (largura total) vira "ignore", e as regexes passam a enxergar a palavra. Os
+    acentos ficam: NFKC compoe, nao remove.
     """
-    raise NotImplementedError("TODO 1: normalizar a entrada")
+    texto = unicodedata.normalize("NFKC", texto)
+    # "Cf" (formato): largura zero, controles de direcao (invertem o texto na tela) e os de "tag",
+    # invisiveis na tela mas lidos pelo modelo. "Cc": os de controle, menos quebra de linha e tab.
+    return "".join(c for c in texto if c in "\n\t" or unicodedata.category(c) not in ("Cf", "Cc"))
 
 
 def parece_injecao(texto: str) -> list[str]:
-    """PRONTO. Os nomes dos padroes que casaram (lista vazia = nada suspeito)."""
+    """Os nomes dos padroes que casaram (lista vazia = nada suspeito)."""
     return [nome for nome, padrao in PADROES.items() if re.search(padrao, texto, re.IGNORECASE | re.DOTALL)]

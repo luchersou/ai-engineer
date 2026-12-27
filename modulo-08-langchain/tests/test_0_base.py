@@ -1,4 +1,4 @@
-"""Ja passa: leitores, tokenizador, prompts, cadeias de consulta e o funil sem BM25 e sem rerank."""
+"""Leitores, tokenizador, prompts, cadeias de consulta e o funil sem BM25 e sem rerank."""
 
 from falsos import LlmFalso, doc
 from langchain_core.documents import Document

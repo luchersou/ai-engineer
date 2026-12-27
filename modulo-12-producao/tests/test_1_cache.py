@@ -1,4 +1,4 @@
-"""TODO 1: o cache semantico."""
+"""O cache semantico."""
 
 from falsos import EmbedderFalso, Relogio
 
@@ -9,6 +9,9 @@ VETORES = {
     "qual e o ramal do suporte de TI?": [0.99, 0.1, 0],  # a mesma pergunta, outras palavras
     "qual o ramal do plantao da Atlas?": [0.8, 0.6, 0],  # parecida, mas OUTRA pergunta
     "como peco um monitor?": [0, 0, 1],
+    "o que e o RN-5204?": [0, 1, 0.1],
+    "RN-5204, o que e?": [0, 1, 0.12],
+    "o que e o RN-5201?": [0, 1, 0.11],  # para o embedder, quase identica
 }
 
 
@@ -40,6 +43,13 @@ def test_o_limiar_decide():
     c, _ = cache(limiar=0.75)
     c.guardar("qual o ramal do suporte?", "Ramal 2200.", [])
     assert c.buscar("qual o ramal do plantao da Atlas?").resposta == "Ramal 2200."  # o erro que o limiar baixo causa
+
+
+def test_codigo_diferente_nunca_acha():
+    c, _ = cache()
+    c.guardar("o que e o RN-5204?", "Rota acima da jornada.", [])
+    assert c.buscar("o que e o RN-5201?") is None  # cosseno ~1: so a comparacao exata separa
+    assert c.buscar("RN-5204, o que e?").resposta == "Rota acima da jornada."
 
 
 def test_escolhe_a_mais_parecida():

@@ -1,4 +1,4 @@
-"""TODO 6: a requisicao, e o chatbot inteiro em volta dela."""
+"""A requisicao, e o chatbot inteiro em volta dela."""
 
 import copy
 import json

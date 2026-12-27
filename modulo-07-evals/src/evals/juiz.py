@@ -1,7 +1,7 @@
 """LLM-as-judge: um modelo dando nota para as respostas de outro.
 
-As chamadas estao PRONTAS. Os TODOs 4 e 5 sao a logica em volta delas, que e onde mora
-a confiabilidade: o que fazer quando o juiz falha, e como nao se deixar enganar por ele.
+As chamadas sao a parte facil. A confiabilidade mora na logica em volta delas (fidelidade e
+comparar_pareado): o que fazer quando o juiz falha, e como nao se deixar enganar por ele.
 
 Tres cuidados em todas as chamadas:
 - Saida estruturada (modulo 1): o veredito volta como JSON valido, nunca como "acho que sim".
@@ -109,21 +109,24 @@ def fidelidade(
     verificar: Callable[[list[str]], list[bool]],
     recusa: str,
 ) -> Fidelidade:
-    """TODO 4: a "faithfulness" do RAGAS.
-
-      1. Se a resposta contem `recusa` (o "nao encontrei"), devolva Fidelidade(None): uma
-         recusa nao afirma nada, entao nao ha o que conferir. Se ela devia ter respondido,
-         quem pega isso e a correcao.
-      2. afirmacoes = extrair(resposta). Lista vazia: Fidelidade(None).
-      3. vereditos = verificar(afirmacoes). Se vier com tamanho diferente, levante ValueError:
-         o juiz se perdeu, e uma nota feita com vereditos desalinhados e pior que nenhuma.
-      4. nota = apoiadas / total. Em `sem_apoio`, as afirmacoes reprovadas, na ordem.
+    """A "faithfulness" do RAGAS: afirmacoes apoiadas pelas fontes / total.
 
     Por que quebrar em afirmacoes, em vez de perguntar "a resposta e fiel?" de uma vez:
     a nota fica proporcional (3 de 4 certas e diferente de 0 de 4), e `sem_apoio`
     aponta exatamente o que foi inventado.
     """
-    raise NotImplementedError("TODO 4: fidelidade")
+    if recusa in resposta:
+        # Uma recusa nao afirma nada. Se ela devia ter respondido, quem pega e a correcao.
+        return Fidelidade(None)
+    afirmacoes = extrair(resposta)
+    if not afirmacoes:
+        return Fidelidade(None)
+    vereditos = verificar(afirmacoes)
+    if len(vereditos) != len(afirmacoes):
+        # O juiz se perdeu. Nota com vereditos desalinhados e pior que nenhuma.
+        raise ValueError(f"{len(afirmacoes)} afirmacoes, {len(vereditos)} vereditos")
+    sem_apoio = [a for a, apoiada in zip(afirmacoes, vereditos) if not apoiada]
+    return Fidelidade(1 - len(sem_apoio) / len(afirmacoes), sem_apoio)
 
 
 # --- Relevancia: a resposta fala do que foi perguntado? --------------------------------------
@@ -180,17 +183,14 @@ class Pareado:
 
 
 def comparar_pareado(escolher: Callable[[str, str], str], a: str, b: str) -> Pareado:
-    """TODO 5: comparar A e B sem cair no vies de posicao.
+    """Compara A e B perguntando nas duas ordens, para nao cair no vies de posicao.
 
     Juizes LLM tendem a preferir a resposta que aparece primeiro (ou a segunda, depende do
-    modelo). Por isso, pergunte duas vezes, trocando a ordem:
-
-      1. ida = escolher(a, b)      -> "1" quer dizer A
-      2. volta = escolher(b, a)    -> "1" quer dizer B
-      3. Traduza as duas para "A", "B" ou "empate".
-      4. Se concordam: Pareado(essa, True). Se discordam: Pareado("empate", False).
+    modelo). Se o veredito muda quando a ordem muda, ele falava da posicao: conta como empate.
 
     Muitos `consistente=False` dizem que o juiz decide pela posicao, nao pelo conteudo:
     a comparacao inteira deixa de valer.
     """
-    raise NotImplementedError("TODO 5: comparar_pareado")
+    ida = {"1": "A", "2": "B"}.get(escolher(a, b), "empate")
+    volta = {"1": "B", "2": "A"}.get(escolher(b, a), "empate")  # aqui B e a primeira
+    return Pareado(ida, True) if ida == volta else Pareado("empate", False)

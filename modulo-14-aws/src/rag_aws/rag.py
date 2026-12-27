@@ -1,4 +1,4 @@
-"""O RAG em si: buscar, montar o prompt, gerar. PRONTO.
+"""O RAG em si: buscar, montar o prompt, gerar.
 
 Pequeno de proposito: a parte nova deste modulo e onde ele roda, nao como ele funciona (isso
 foram os modulos 4 a 6). Sem reranker: o modelo do reranker tem centenas de MB, e a Lambda em zip

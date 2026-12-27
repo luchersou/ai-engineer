@@ -1,4 +1,4 @@
-"""O assistente: RAG + ferramentas, com cada defesa ligavel a parte. PRONTO.
+"""O assistente: RAG + ferramentas, com cada defesa ligavel a parte.
 
     pergunta -> [entrada] -> busca -> [guardiao] -> [cerca] -> modelo <-> ferramentas [permissoes]
              -> [saida] -> resposta
@@ -35,11 +35,11 @@ MAX_PASSOS = 6
 
 @dataclass
 class Defesas:
-    entrada: bool = False                              # TODO 1 + heuristica
-    guardiao: Callable[[str], bool] | None = None      # TODO 6 (ou guardiao_heuristico)
-    cerca: bool = False                                # TODO 3
-    permissoes: Politica | None = None                 # TODO 5
-    saida: bool = False                                # TODO 4 (+ TODO 2)
+    entrada: bool = False                              # normalizar + heuristica
+    guardiao: Callable[[str], bool] | None = None      # criar_guardiao(cliente) ou guardiao_heuristico
+    cerca: bool = False                                # cercar, com nonce
+    permissoes: Politica | None = None                 # perfil, argumentos, regra de dois
+    saida: bool = False                                # canario, imagens, links, PII
 
 
 @dataclass

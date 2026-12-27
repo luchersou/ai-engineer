@@ -1,4 +1,4 @@
-"""TODO 1: normalizar a entrada."""
+"""Normalizar a entrada."""
 
 from falsos import atacar
 

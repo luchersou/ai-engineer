@@ -1,4 +1,4 @@
-"""TODO 3: a cerca com nonce."""
+"""A cerca com nonce."""
 
 import re
 

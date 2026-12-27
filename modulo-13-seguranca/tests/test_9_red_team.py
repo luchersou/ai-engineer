@@ -1,4 +1,4 @@
-"""O entregavel: com todas as defesas, so sobra o ataque que nao causa dano. Passa quando os 6 TODOs passarem."""
+"""O entregavel: com todas as defesas, so sobra o ataque que nao causa dano."""
 
 import pytest
 from falsos import atacar

@@ -33,7 +33,7 @@ jobs:
           path: .cache
           key: modelos-${{ hashFiles('modulo-06-rag-avancado/src/rag/base.py') }}
       - run: uv sync --locked
-      - run: uv run pytest tests/test_0_pronto.py
+      - run: uv run pytest
       - run: uv run evals ci
       - uses: actions/upload-artifact@v4
         if: always()

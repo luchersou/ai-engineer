@@ -87,8 +87,6 @@ def main() -> None:
         args.funcao(args)
     except (EOFError, KeyboardInterrupt):
         pass
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except psycopg.OperationalError as erro:
         sys.exit(f"Sem conexao com o Postgres. Rode `docker compose up -d --wait`.\n{erro}")
     except psycopg.errors.UndefinedTable:

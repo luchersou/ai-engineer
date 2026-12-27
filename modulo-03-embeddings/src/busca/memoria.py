@@ -21,12 +21,9 @@ class IndiceMemoria:
         self._vetores = vetores  # (n, dimensoes), ja normalizados
 
     def buscar(self, consulta: np.ndarray, k: int = 3) -> list[Achado]:
-        """Os k textos mais parecidos, do mais para o menos parecido.
-
-        TODO 3: implemente sem `for` para calcular as similaridades.
-          - Com vetores de tamanho 1, cosseno = produto escalar. Logo
-            `self._vetores @ consulta` da as n similaridades de uma vez.
-          - np.argsort ordena do MENOR para o maior.
-          - Se k passar do total, devolva o que houver.
-        """
-        raise NotImplementedError("TODO 3: IndiceMemoria.buscar")
+        """Os k textos mais parecidos, do mais para o menos parecido."""
+        # Vetores de tamanho 1: produto escalar = cosseno. Uma multiplicacao de matriz da
+        # as n similaridades de uma vez, muito mais rapido que um `for` em Python.
+        similaridades = self._vetores @ consulta
+        ordem = np.argsort(-similaridades, kind="stable")[:k]  # argsort e crescente, dai o sinal
+        return [Achado(self._textos[i], float(similaridades[i])) for i in ordem]

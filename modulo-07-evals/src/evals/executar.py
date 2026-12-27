@@ -1,4 +1,4 @@
-"""Roda o RAG do modulo 6 sobre o golden e junta as metricas. PRONTO."""
+"""Roda o RAG do modulo 6 sobre o golden e junta as metricas."""
 
 from collections.abc import Callable
 

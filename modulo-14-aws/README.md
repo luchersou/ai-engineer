@@ -43,7 +43,7 @@ O plano original falava em OpenSearch ou RDS. Eles estão aqui só na tabela: qu
 
 ### Bedrock: três jeitos de usar
 
-**1. Converse API (TODO 1).** Uma API para todos os modelos do Bedrock:
+**1. Converse API.** Uma API para todos os modelos do Bedrock:
 
 ```python
 # Anthropic SDK (módulos 0 a 13)                    # Bedrock Converse (aqui)
@@ -78,12 +78,12 @@ A Knowledge Base economiza código e perde controle. O chunking, a busca híbrid
 
 **3. Agents for Bedrock.** O agente do módulo 9 gerenciado: você descreve as ferramentas (Lambdas ou esquemas OpenAPI), e a AWS roda o laço. A troca é a mesma das Knowledge Bases: menos código, menos controle sobre o laço, a aprovação humana e o estado. Não há código dele aqui.
 
-### Menor privilégio no IAM (TODO 5)
+### Menor privilégio no IAM
 
 O módulo 13 mostrou que o modelo pode ser enganado. No IAM, a role da Lambda é a "política de ferramentas" da AWS: o que a Lambda não tem permissão de fazer, nenhuma injeção faz por ela.
 
 ```python
-# Funciona, e é perigoso                                 # O mínimo (TODO 5)
+# Funciona, e é perigoso                                 # O mínimo (pilha.py)
 funcao.add_to_role_policy(iam.PolicyStatement(           bucket.grant_read(funcao, "indice/*")
     actions=["s3:*", "bedrock:*"],                       funcao.add_to_role_policy(iam.PolicyStatement(
     resources=["*"]))                                        actions=["bedrock:InvokeModel"],
@@ -92,7 +92,7 @@ funcao.add_to_role_policy(iam.PolicyStatement(           bucket.grant_read(funca
 
 A versão da esquerda deixa a Lambda apagar qualquer bucket da conta e chamar o modelo mais caro do Bedrock. Os testes conferem o template gerado: só leitura, só o prefixo do índice e só os modelos configurados. Com `eco` + `palavras`, nenhuma permissão de Bedrock.
 
-### Proteções de custo (TODO 6)
+### Proteções de custo
 
 - **Limite de taxa no API Gateway** (2 req/s, rajada de 5). Uma URL pública sem limite pode ser descoberta, e cada requisição chama o Bedrock. Acima do limite, o próprio API Gateway responde 429, sem acordar a Lambda nem cobrar por ela.
 - **Orçamento com alerta por e-mail.** Ele avisa, não bloqueia: quem para o gasto é o `cdk destroy`.
@@ -102,35 +102,26 @@ A versão da esquerda deixa a Lambda apagar qualquer bucket da conta e chamar o 
 
 ```
 src/rag_aws/        o que vai para dentro da Lambda
-  bedrock.py        Converse (TODO 1) e Titan (TODO 2)
-  indice.py         índice .npz no S3 ou no disco; carregar com cache (TODO 3)
+  bedrock.py        Converse e Titan
+  indice.py         índice .npz no S3 ou no disco; carregar com cache
   rag.py            buscar → montar → gerar
-  handler.py        a Lambda (TODO 4), com dependências montadas uma vez por container
+  handler.py        a Lambda, com dependências montadas uma vez por container
   embedders.py      palavras (só numpy, grátis) e local (o do módulo 6)
   indexar.py        monta o índice (fora da Lambda)
   local.py          a Lambda na sua máquina, atrás de um HTTP que imita o API Gateway
 infra/
-  pilha.py          a pilha em CDK: S3, Lambda, API Gateway; permissões (TODO 5) e custo (TODO 6)
+  pilha.py          a pilha em CDK: S3, Lambda, API Gateway; permissões e custo
   app.py            lê as opções (-c gerador=... ) e monta a pilha
 scripts/empacotar.py   monta dist/lambda com o numpy para Linux ARM, sem Docker
 ```
-
-| TODO | Arquivo | O que fazer | Testes |
-|---|---|---|---|
-| 1 | [bedrock.py](src/rag_aws/bedrock.py) | `gerar`: Converse, texto sem o raciocínio, erros temporários vs bug | [test_1_converse.py](tests/test_1_converse.py) |
-| 2 | [bedrock.py](src/rag_aws/bedrock.py) | `EmbedderTitan._um`: `invoke_model` e o corpo da resposta | [test_2_titan.py](tests/test_2_titan.py) |
-| 3 | [indice.py](src/rag_aws/indice.py) | `carregar`: S3 ou disco, uma vez por container | [test_3_indice.py](tests/test_3_indice.py) |
-| 4 | [handler.py](src/rag_aws/handler.py) | `handler`: evento do API Gateway, rotas, 400/404/503, log | [test_4_handler.py](tests/test_4_handler.py) |
-| 5 | [pilha.py](infra/pilha.py) | `permissoes`: S3 só leitura no prefixo, Bedrock só nos modelos usados | [test_5_permissoes.py](tests/test_5_permissoes.py) |
-| 6 | [pilha.py](infra/pilha.py) | `protecoes_de_custo`: limite de taxa e orçamento | [test_6_custo.py](tests/test_6_custo.py) |
-
-Os TODOs são independentes, exceto o `uv run local`, que precisa do 3 e do 4, e o `synth`, que precisa do 5 e do 6.
 
 Decisões:
 
 - **Três embedders, e o índice sabe qual o gerou.** `palavras` é grátis e roda na Lambda, mas é fraco. `local` (módulo 6) é bom e grátis, mas pesado demais para a Lambda. `titan` é bom e roda em qualquer lugar, mas cobra. Buscar com um embedder diferente do que gerou o índice devolve lixo sem erro nenhum. Por isso o handler se recusa a subir nesse caso.
 - **Corte de nota baixo (0,15).** Medindo, nem o embedder semântico separa bem: "receita de lasanha" deu 0,39 com um trecho sobre equipes, e "ramal do suporte" deu 0,22 com o trecho certo. Sem o reranker, quem decide "não encontrei" é o modelo, e o corte só evita chamar o modelo para o absurdo.
 - **ARM (Graviton) e 512 MB.** O ARM é cerca de 20% mais barato por GB-segundo na Lambda. O numpy precisa vir compilado para Linux ARM: o `uv` baixa a roda certa sem Docker (`scripts/empacotar.py`).
+- **Erro temporário e bug têm caminhos diferentes.** Limite de taxa e instabilidade viram 503, que quem chama pode tentar de novo. `ValidationException` sobe como erro 500: é pedido malformado, e repetir não adianta.
+- **A pergunta não vai para o log.** Só tamanho, tokens e tempo: pergunta de funcionário pode ter dado pessoal, e o log é lido por mais gente.
 - **Configuração por variável de ambiente**, preenchida pelo CDK. O código da Lambda não sabe o nome do bucket.
 - **Dependências na variável global, o resto no handler.** O que é caro (clientes do boto3, o índice) é montado no primeiro pedido do container e reaproveitado. O 404 e o 400 nem chegam a montar.
 
@@ -141,10 +132,10 @@ Decisões:
 ```bash
 cd modulo-14-aws
 uv sync
-uv run pytest                 # 11 passam já; os de TODO falham até você fazer
+uv run pytest
 
 uv run indexar                # índice por palavras em estado/
-uv run local                  # depois dos TODOs 3 e 4: a Lambda em http://127.0.0.1:8014
+uv run local                  # a Lambda em http://127.0.0.1:8014
 curl -X POST localhost:8014/perguntar -d '{"pergunta": "Qual o ramal do suporte de TI?"}'
 uv run local --evento         # mostra o evento que o API Gateway mandaria
 
@@ -159,11 +150,11 @@ No Windows, os comandos que usam o CDK (`pytest`, `synth`) terminam com um erro 
 
 ```bash
 uv run python scripts/empacotar.py                    # dist/lambda (~70 MB)
-npx aws-cdk@2 synth                                   # depois dos TODOs 5 e 6
+npx aws-cdk@2 synth
 npx aws-cdk@2 synth -c gerador=bedrock -c embedder=titan -c email=voce@exemplo.com
 ```
 
-O template sai em `cdk.out/RagModulo14.template.json`. Leia a role da Lambda e compare com o que o TODO 5 pediu.
+O template sai em `cdk.out/RagModulo14.template.json`. Leia a role da Lambda e compare com `permissoes`, em [pilha.py](infra/pilha.py).
 
 ### Na AWS de verdade (opcional)
 
@@ -194,11 +185,32 @@ Cuidados:
 - **Claude no Free plan.** Os modelos da Anthropic no Bedrock passam pelo AWS Marketplace, e não confirmei se o Free plan os libera. Se der `AccessDeniedException`, a API devolve 503 com a dica. Use `gerador=eco`, ou um modelo da própria Amazon (Nova) com o ID do console.
 - **O `destroy` não apaga o bootstrap.** A pilha `CDKToolkit` (um bucket e um repositório ECR, quase vazios) fica. Apague pelo console do CloudFormation se não for usar mais.
 
-## O que testar
+## Para revisar
 
-1. **Leia o template.** Depois do `synth`, abra `cdk.out/RagModulo14.template.json` e ache a role da Lambda. Troque o TODO 5 por `actions=["s3:*"], resources=["*"]`, gere de novo e compare. Os testes do TODO 5 pegam a diferença?
-2. **Cold start na sua máquina.** No `uv run local`, meça a primeira e a segunda pergunta com `curl -w "%{time_total}\n"`. Com `EMBEDDER=local`, a primeira demora bem mais: é o modelo carregando. Na Lambda, seria a cada container novo.
-3. **Embedder errado.** Rode `EMBEDDER=palavras INDICE=estado/indice-local.npz uv run local`. O que acontece, e por que é melhor do que subir?
-4. **Evento do API Gateway.** Rode com `--evento` e mande uma pergunta. O servidor local sempre manda o `body` em base64, para forçar esse caso; na AWS, o API Gateway decide pelo tipo de conteúdo. Por que o handler tem que tratar os dois jeitos, e o que quebraria se tratasse só texto?
-5. **Erros do Bedrock.** No [test_1_converse.py](tests/test_1_converse.py), o `Stubber` simula `ThrottlingException`. Que outros códigos o Bedrock devolve? Algum deles deveria virar 503, e algum deveria virar 400?
-6. **Na AWS (se fizer o deploy):** mande 20 perguntas seguidas e veja os 429 do limite de taxa. No CloudWatch Logs Insights, rode `stats sum(entrada), sum(saida), avg(segundos) by modelo` no grupo de logs da Lambda. Depois, `destroy`.
+O servidor local foi exercitado aqui, sem AWS. Nada foi medido numa conta de verdade.
+
+**E se a role fosse `s3:*` em `*`?** A aplicação funcionaria igual, e é por isso que ninguém percebe. Quem pega são os testes de [test_5_permissoes.py](tests/test_5_permissoes.py), que leem o template gerado: só leitura, só o prefixo `indice/`, e Bedrock só nos modelos usados.
+
+**Quanto custa o cold start?** No `uv run local`, com o índice por palavras, a primeira pergunta levou 0,9 s e a segunda 0,2 s. A diferença é montar as dependências. Com `EMBEDDER=local` ela é bem maior, porque carrega o modelo. Na Lambda, isso acontece a cada container novo.
+
+**E buscar com o embedder errado?** `EMBEDDER=palavras` com o índice do módulo 6 não responde:
+
+```
+RuntimeError: indice feito com paraphrase-multilingual-MiniLM-L12-v2, mas a busca usa palavras/512
+```
+
+É melhor do que subir. Com outro embedder de mesma dimensão, a conta funcionaria e a busca devolveria trechos ao acaso, sem nenhum erro.
+
+**Por que o handler aceita o `body` em base64?** Porque o API Gateway decide pelo tipo de conteúdo, e um `curl -d` sem cabeçalho pode chegar codificado. Tratando só texto, o JSON não abriria, e a pessoa levaria um 400 por um pedido correto. Um corpo que não é JSON dá 400, e uma rota que não existe dá 404, os dois sem carregar o índice.
+
+**Que erros do Bedrock viram o quê?**
+
+| Código | Resposta | Por quê |
+|---|---|---|
+| `ThrottlingException`, `ServiceUnavailableException`, `ModelTimeoutException`, `ModelNotReadyException`, `InternalServerException` | 503 | passa sozinho: tente de novo |
+| `AccessDeniedException` | 503, com a dica do que liberar | falta configurar a conta |
+| `ValidationException` | 500 | o pedido que montamos está errado: é bug |
+
+Nenhum vira 400: 400 é erro de quem perguntou, e isso é conferido antes de chamar o modelo.
+
+**Na AWS**, se fizer o deploy: 20 perguntas seguidas devem dar alguns 429, do limite de taxa. No CloudWatch Logs Insights, `stats sum(entrada), sum(saida), avg(segundos) by modelo` soma o uso. Depois, `destroy`.

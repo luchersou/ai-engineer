@@ -1,4 +1,4 @@
-"""Junta modelo, tools e grafos. PRONTO."""
+"""Junta modelo, tools e grafos."""
 
 import os
 

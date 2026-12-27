@@ -1,7 +1,4 @@
-"""Tres jeitos de cortar: por tamanho, por estrutura e por significado.
-
-Atencao: chunk_recursivo e uma solucao do TODO 2 do modulo 4.
-"""
+"""Tres jeitos de cortar: por tamanho, por estrutura e por significado."""
 
 import re
 from collections.abc import Callable
@@ -14,7 +11,7 @@ TAMANHO = 400
 def chunk_recursivo(
     texto: str, tamanho: int = TAMANHO, separadores: tuple[str, ...] = ("\n\n", "\n", ". ", " ")
 ) -> list[str]:
-    """PRONTO: o corte do modulo 4, usado no baseline e dentro das secoes grandes."""
+    """O corte do modulo 4, usado no baseline e dentro das secoes grandes."""
     if len(texto) <= tamanho:
         return [texto] if texto else []
     if not separadores:
@@ -39,25 +36,39 @@ def chunk_recursivo(
 def chunk_por_estrutura(markdown: str, tamanho: int = TAMANHO) -> list[tuple[str, str]]:
     """Corta nos titulos e devolve pares (secao, texto).
 
-    TODO 1: implemente. Percorra linha por linha:
-      - Titulo e uma linha com 1 a 6 "#" seguidos de espaco (re.match(r"(#{1,6}) (.+)", linha)).
-      - Guarde o caminho de titulos abertos. Um titulo de nivel 2 fecha os de nivel 2 ou mais
-        e fica dentro do de nivel 1: "Manual > Hospedagem".
-      - As outras linhas sao o corpo da secao atual.
-      - Ao fim de cada secao, corte o corpo com chunk_recursivo(corpo.strip(), tamanho) e
-        repita a mesma secao em cada pedaco. Use .strip() em cada pedaco.
-      - Secao sem corpo nao gera chunk. Texto antes do primeiro titulo tem secao "".
-      - O titulo NAO entra no texto: ele ja vai na secao.
-
-    O ganho: um chunk nunca mistura dois assuntos, e cada um sabe de que assunto trata.
+    `secao` e o caminho de titulos, ex.: "Manual > Hospedagem". O ganho: um chunk nunca
+    mistura dois assuntos, e cada um sabe de que assunto trata.
     """
-    raise NotImplementedError("TODO 1: chunk_por_estrutura")
+    chunks: list[tuple[str, str]] = []
+    abertos: list[tuple[int, str]] = []  # pilha de (nivel, titulo)
+    corpo: list[str] = []
+
+    def fechar_secao() -> None:
+        secao = " > ".join(titulo for _, titulo in abertos)
+        # Secao grande vira varios pedacos, e todos repetem o caminho.
+        for pedaco in chunk_recursivo("\n".join(corpo).strip(), tamanho):
+            if pedaco.strip():
+                chunks.append((secao, pedaco.strip()))
+        corpo.clear()
+
+    for linha in markdown.splitlines():
+        titulo = re.match(r"(#{1,6}) (.+)", linha)
+        if not titulo:
+            corpo.append(linha)
+            continue
+        fechar_secao()  # antes de mexer na pilha: o corpo era da secao anterior
+        nivel = len(titulo[1])
+        while abertos and abertos[-1][0] >= nivel:
+            abertos.pop()  # um titulo fecha os do mesmo nivel e os mais fundos
+        abertos.append((nivel, titulo[2].strip()))
+    fechar_secao()
+    return chunks
 
 
 def chunk_semantico(
     texto: str, embutir: Callable[[list[str]], np.ndarray], tamanho: int = TAMANHO, percentil: int = 25
 ) -> list[str]:
-    """PRONTO: corta onde o assunto muda, comparando o embedding de cada frase com a seguinte.
+    """Corta onde o assunto muda, comparando o embedding de cada frase com a seguinte.
 
     Parece a opcao mais esperta, mas custa um embedding por frase e nem sempre ganha.
     Compare no experimento. Faz mais sentido em texto corrido, sem titulos (transcricoes).

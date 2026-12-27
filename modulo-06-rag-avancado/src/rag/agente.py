@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .geracao import REGRAS, formatar_fonte
-from .llm import chamar, texto_de  # noqa: F401  (usado no TODO 6)
+from .llm import chamar, texto_de
 from .preparo import bloco_de_imagem
 from .tipos import Trecho
 
@@ -47,7 +47,7 @@ TOOLS = [
 
 
 class Fontes:
-    """PRONTO. Numera as fontes ao longo de TODAS as buscas.
+    """Numera as fontes ao longo de TODAS as buscas.
 
     Se cada busca comecasse do [1], a citacao [1] da resposta final seria ambigua.
     """
@@ -79,17 +79,30 @@ class RespostaAgente:
 def rodar_agente(
     cliente, ferramentas: dict[str, Callable[[str], list[Trecho]]], pergunta: str, max_passos: int = 6
 ) -> RespostaAgente:
-    """TODO 6: o loop do modulo 2, com duas diferencas.
+    """O loop do modulo 2, com duas diferencas: as fontes tem numeracao unica entre as buscas,
+    e o ultimo passo obriga a responder com o que ha, em vez de terminar em erro."""
+    fontes = Fontes()
+    buscas: list[tuple[str, str]] = []
+    mensagens: list[dict] = [{"role": "user", "content": pergunta}]
 
-    Use chamar(cliente, system=SYSTEM, mensagens=mensagens, tools=TOOLS).
+    def executar(chamada) -> dict:
+        resultado = {"type": "tool_result", "tool_use_id": chamada.id}
+        try:
+            if chamada.name not in ferramentas:
+                raise ValueError(f"tool desconhecida: {chamada.name}. Use: {', '.join(ferramentas)}")
+            consulta = chamada.input["consulta"]
+            buscas.append((chamada.name, consulta))
+            return {**resultado, "content": fontes.registrar(ferramentas[chamada.name](consulta))}
+        except Exception as erro:  # volta como texto, para o modelo tentar outro caminho
+            return {**resultado, "content": f"{type(erro).__name__}: {erro}", "is_error": True}
 
-      1. Os resultados passam por uma UNICA instancia de Fontes, e o `content` do tool_result
-         e o que fontes.registrar(...) devolve. Anote cada busca em `buscas`.
-      2. No ultimo passo permitido, acrescente tool_choice={"type": "none"}: o modelo e
-         obrigado a responder com o que ja tem, em vez de o usuario receber um erro.
-
-    Lembre do modulo 2: o `content` inteiro da resposta volta para as mensagens, e todos os
-    tool_result vao em uma mensagem so. Tool desconhecida ou que falhou devolve um
-    tool_result com is_error True e a explicacao em texto.
-    """
-    raise NotImplementedError("TODO 6: rodar_agente")
+    for passo in range(1, max_passos + 1):
+        extras = {"tool_choice": {"type": "none"}} if passo == max_passos else {}
+        r = chamar(cliente, system=SYSTEM, mensagens=mensagens, tools=TOOLS, **extras)
+        chamadas = [b for b in r.content if b.type == "tool_use"]
+        if not chamadas:
+            break
+        mensagens.append({"role": "assistant", "content": r.content})
+        # Uma de cada vez: a numeracao das fontes depende da ordem.
+        mensagens.append({"role": "user", "content": [executar(c) for c in chamadas]})
+    return RespostaAgente(texto_de(r), fontes.trechos, buscas)

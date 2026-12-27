@@ -1,4 +1,4 @@
-"""Chamadas ao modelo. PRONTO.
+"""Chamadas ao modelo.
 
 Dois modelos, cada um no que faz melhor:
 - MODELO conversa com a pessoa (Opus 5.5 por padrao).

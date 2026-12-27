@@ -1,4 +1,4 @@
-"""A ponte: a busca do modulo 6 numa API HTTP pequena. PRONTO.
+"""A ponte: a busca do modulo 6 numa API HTTP pequena.
 
 O servidor MCP e TypeScript; a busca e Python. Em vez de reescrever a busca, ela fica onde esta
 e ganha tres rotas HTTP. O servidor MCP vira um "adaptador": traduz MCP para esta API.

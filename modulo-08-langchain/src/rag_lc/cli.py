@@ -91,8 +91,6 @@ def main() -> None:
         executar(args)
     except (EOFError, KeyboardInterrupt):
         pass
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except TypeError as erro:
         if "authentication" not in str(erro):
             raise

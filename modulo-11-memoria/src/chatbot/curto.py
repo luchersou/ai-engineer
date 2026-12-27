@@ -1,6 +1,6 @@
 """Memoria de curto prazo: o que da conversa atual cabe no contexto.
 
-Duas estrategias, e o TODO 2 usa a do TODO 1:
+Duas estrategias, e a segunda usa a primeira:
 
   janela      guarda os turnos mais recentes que cabem num orcamento de tokens. Simples, mas
               o que sai da janela some: "meu nome e Ana" no turno 1 nao existe no turno 30.
@@ -24,19 +24,18 @@ def tokens_turno(turno: Turno) -> int:
 
 
 def janela(turnos: list[Turno], orcamento: int, contar: Callable[[Turno], int] = tokens_turno) -> list[Turno]:
-    """TODO 1: os turnos MAIS RECENTES cuja soma de tokens cabe em `orcamento`.
+    """Os turnos MAIS RECENTES cuja soma de tokens cabe em `orcamento`, na ordem original.
 
-      - Percorra do fim para o comeco, somando contar(turno). Pare no primeiro que estoura.
-      - Devolva na ordem original (mais antigo primeiro).
-      - O ultimo turno entra SEMPRE, mesmo que sozinho passe do orcamento: sem ele o modelo nao
-        sabe do que se estava falando agora. (Se nem ele cabe, o problema e outro: avise ou corte o
-        texto, mas nao responda sem contexto.)
-      - Nunca corte um turno pela metade: pergunta sem resposta (ou resposta sem pergunta)
-        confunde o modelo. Por isso a unidade aqui e o Turno, nao a mensagem.
-
-    Lista vazia devolve lista vazia.
+    A unidade e o Turno, nunca a mensagem: pergunta sem resposta confunde o modelo.
     """
-    raise NotImplementedError("TODO 1: janela")
+    inicio, soma = len(turnos), 0
+    for i in range(len(turnos) - 1, -1, -1):
+        soma += contar(turnos[i])
+        # O ultimo turno entra SEMPRE, mesmo grande demais: sem ele o modelo nao sabe do que se fala.
+        if soma > orcamento and i < len(turnos) - 1:
+            break  # para no primeiro que estoura: pular um turno deixaria um buraco na conversa
+        inicio = i
+    return turnos[inicio:]
 
 
 def compactar(
@@ -47,19 +46,16 @@ def compactar(
     resumir: Callable[[str, list[Turno]], str],
     contar: Callable[[Turno], int] = tokens_turno,
 ) -> tuple[str, list[Turno]]:
-    """TODO 2: resume os turnos antigos quando a conversa passa de `limite` tokens.
+    """Resume os turnos antigos quando a conversa passa de `limite` tokens. Devolve (resumo, turnos).
 
-      - Soma de contar(t) dos turnos <= limite: devolva (resumo, turnos) SEM MUDAR NADA, nem
-        chamar `resumir`. Nao mexer e o que mantem o cache valendo.
-      - Passou do limite:
-          mantidos = janela(turnos, manter, contar)     # os recentes, que continuam inteiros
-          antigos  = o resto, do comeco ate o primeiro mantido
-          novo     = resumir(resumo, antigos)           # junta o resumo anterior com os antigos
-          devolva (novo, mantidos)
-      - Se `antigos` ficar vazio (um unico turno enorme), nao ha o que resumir: devolva sem mudar.
-
-    Repare na escolha de `manter` (bem menor que `limite`): depois de compactar, a conversa tem
-    folga para crescer varios turnos antes da proxima compactacao. Cada compactacao zera o cache
-    da conversa; quanto mais raras, melhor. E o `resumir` chama um modelo: custa dinheiro.
+    `manter` e bem menor que `limite` de proposito: depois de compactar, a conversa tem folga para
+    crescer varios turnos. Cada compactacao zera o cache da conversa e paga uma chamada ao modelo.
     """
-    raise NotImplementedError("TODO 2: compactar")
+    if sum(map(contar, turnos)) <= limite:
+        return resumo, turnos  # nao mexer e o que mantem o cache valendo
+    mantidos = janela(turnos, manter, contar)
+    antigos = turnos[: len(turnos) - len(mantidos)]
+    if not antigos:  # um unico turno enorme: nao ha o que resumir
+        return resumo, turnos
+    # O resumo anterior entra no novo: senao, cada compactacao esqueceria a passada.
+    return resumir(resumo, antigos), mantidos

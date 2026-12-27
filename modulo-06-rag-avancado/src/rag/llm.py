@@ -1,4 +1,4 @@
-"""Chamada ao modelo, com as verificacoes de sempre. PRONTO."""
+"""Chamada ao modelo, com as verificacoes de sempre."""
 
 import os
 

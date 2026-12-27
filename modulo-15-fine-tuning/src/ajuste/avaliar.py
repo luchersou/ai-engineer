@@ -1,6 +1,6 @@
-"""Recall@k e MRR, so com o embedder (sem BM25, sem reranker). PRONTO.
+"""Recall@k e MRR, so com o embedder (sem BM25, sem reranker).
 
-Atencao: contem a solucao do TODO 1 do modulo 7 (recall e rank reciproco), escrita de outro jeito.
+As mesmas metricas do modulo 7 (metricas_busca.py), aqui sobre matrizes de vetores.
 """
 
 import numpy as np

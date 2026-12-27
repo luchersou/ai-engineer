@@ -1,4 +1,4 @@
-"""Golden dataset: perguntas com resposta conhecida. PRONTO."""
+"""Golden dataset: perguntas com resposta conhecida."""
 
 import json
 from collections import Counter
@@ -7,6 +7,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).parents[2]
 DADOS = RAIZ / "dados"
+GOLDEN = DADOS / "golden.json"
+INFORMAL = DADOS / "golden-informal.json"  # as mesmas respostas, perguntadas com giria e pressa
 RESULTADOS = RAIZ / "resultados"
 
 
@@ -25,7 +27,7 @@ class Caso:
         return self.tipo != "sem_resposta"
 
 
-def carregar_golden(caminho: Path = DADOS / "golden.json") -> list[Caso]:
+def carregar_golden(caminho: Path = GOLDEN) -> list[Caso]:
     """Le e confere o dataset. Um golden com erro estraga todas as metricas sem avisar."""
     brutos = json.loads(caminho.read_text(encoding="utf-8"))
     casos = [Caso(**{**b, "evidencias": tuple(b["evidencias"])}) for b in brutos]

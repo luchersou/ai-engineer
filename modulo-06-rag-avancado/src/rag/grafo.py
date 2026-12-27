@@ -28,7 +28,7 @@ def carregar_grafo(caminho: Path) -> list[Tripla]:
 
 
 def encontrar_entidades(triplas: list[Tripla], pergunta: str) -> set[str]:
-    """PRONTO: entidades do grafo citadas pelo nome na pergunta.
+    """Entidades do grafo citadas pelo nome na pergunta.
 
     Simples e limitado: "a equipe da Helena" nao casa com "Helena Duarte". Sistemas reais
     usam um LLM ou embeddings para isso.
@@ -39,23 +39,28 @@ def encontrar_entidades(triplas: list[Tripla], pergunta: str) -> set[str]:
 
 
 def vizinhanca(triplas: list[Tripla], entidades: set[str], saltos: int = 3) -> list[Tripla]:
-    """As triplas alcancaveis a partir das entidades, em ate `saltos` passos.
-
-    TODO 5: implemente uma busca em largura (BFS).
-      - fronteira = entidades. A cada salto, percorra `triplas` na ordem: entra toda tripla
-        ainda nao coletada que tenha a origem OU o destino na fronteira.
-      - A proxima fronteira sao as entidades novas que apareceram nessas triplas.
-        Nao volte a uma entidade ja visitada, ou um ciclo prende o loop.
-      - Pare antes se a fronteira ficar vazia. Devolva as triplas na ordem de descoberta.
+    """As triplas alcancaveis a partir das entidades, em ate `saltos` passos (busca em largura).
 
     As duas direcoes importam: "Helena lidera Atlas" responde tanto "quem lidera a Atlas?"
     quanto "o que a Helena lidera?".
     """
-    raise NotImplementedError("TODO 5: vizinhanca")
+    achadas: dict[Tripla, None] = {}  # dict guarda a ordem de descoberta e testa pertinencia rapido
+    visitadas = set(entidades)
+    fronteira = set(entidades)
+    for _ in range(saltos):
+        if not fronteira:
+            break
+        novas = [t for t in triplas
+                 if t not in achadas and (t.origem in fronteira or t.destino in fronteira)]
+        achadas.update(dict.fromkeys(novas))
+        # So entidades nunca visitadas: sem isto, um ciclo faria o mesmo caminho para sempre.
+        fronteira = {e for t in novas for e in (t.origem, t.destino)} - visitadas
+        visitadas |= fronteira
+    return list(achadas)
 
 
 def buscar_no_grafo(triplas: list[Tripla], pergunta: str, saltos: int = 3) -> list[Trecho]:
-    """PRONTO: devolve os fatos como um trecho, para entrar no prompt como qualquer fonte."""
+    """Devolve os fatos como um trecho, para entrar no prompt como qualquer fonte."""
     entidades = encontrar_entidades(triplas, pergunta)
     if not entidades:
         return []

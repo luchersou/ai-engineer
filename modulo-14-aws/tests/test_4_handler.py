@@ -1,4 +1,4 @@
-"""TODO 4: o handler da Lambda."""
+"""O handler da Lambda."""
 
 import base64
 import json

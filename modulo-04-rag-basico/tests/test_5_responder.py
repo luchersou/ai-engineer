@@ -1,5 +1,3 @@
-"""Precisa dos TODOs 3 e 4 prontos."""
-
 from types import SimpleNamespace as NS
 
 import pytest

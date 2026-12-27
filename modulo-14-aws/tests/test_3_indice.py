@@ -1,4 +1,4 @@
-"""TODO 3: carregar o indice do S3 (ou do disco), uma vez por container."""
+"""Carregar o indice do S3 (ou do disco), uma vez por container."""
 
 import boto3
 import pytest

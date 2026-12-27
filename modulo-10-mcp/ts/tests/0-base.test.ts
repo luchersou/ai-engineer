@@ -1,4 +1,4 @@
-/** Ja passa: o prompt pronto, o cliente HTTP da ponte e o servidor de pe sem os TODOs. */
+/** A base: o servidor de pe, o prompt e o cliente HTTP da ponte. */
 
 import { describe, expect, test } from "vitest";
 
@@ -7,7 +7,7 @@ import { criarServidor, INSTRUCOES } from "../src/servidor.ts";
 import { conectar, ragFalso } from "./falsos.ts";
 
 describe("servidor", () => {
-  test("sobe e se apresenta, mesmo com TODOs abertos", async () => {
+  test("sobe e se apresenta", async () => {
     const cliente = await conectar(criarServidor(ragFalso().rag));
     expect(cliente.getServerVersion()?.name).toBe("rota-norte-rag");
     expect(cliente.getInstructions()).toBe(INSTRUCOES);

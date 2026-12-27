@@ -11,6 +11,7 @@ vazio: 429 Too Many Requests, com o header Retry-After dizendo quando tentar de 
   capacidade = rajada que se aceita de uma vez;  por_segundo = ritmo sustentado.
 """
 
+import threading
 import time
 from dataclasses import dataclass
 
@@ -27,18 +28,21 @@ class Limitador:
         self.por_segundo = por_segundo
         self._relogio = relogio
         self._baldes: dict[str, _Balde] = {}
+        self._trava = threading.Lock()
 
     def tentar(self, cliente: str) -> float:
-        """TODO 2: gasta uma ficha do balde de `cliente`. Devolve 0.0 se deu, ou quantos segundos
-        faltam para ter uma ficha.
+        """Gasta uma ficha de `cliente`. Devolve 0.0 se deu, ou quantos segundos faltam para ter uma.
 
-          - Cliente novo: balde cheio (capacidade fichas), atualizado agora.
-          - Antes de gastar, encha: fichas += (agora - atualizado) * por_segundo, sem passar da
-            capacidade; atualizado = agora.
-          - fichas >= 1: gaste uma e devolva 0.0.
-          - Senao: devolva (1 - fichas) / por_segundo. NAO gaste nada (quem foi recusado nao paga).
-
-        Fica na memoria do processo, como o cache semantico: com varias copias da API, cada uma tem
-        o seu balde, e o limite real vira capacidade x copias. Em producao, Redis de novo.
+        Fica na memoria do processo, como o cache semantico: com varias copias da API, cada uma tem o
+        seu balde, e o limite real vira capacidade x copias. Em producao, um Redis compartilhado.
         """
-        raise NotImplementedError("TODO 2: balde de fichas")
+        agora = self._relogio()
+        with self._trava:  # as rotas sao `def`: o FastAPI as roda em varias threads
+            balde = self._baldes.setdefault(cliente, _Balde(self.capacidade, agora))
+            # Enche na hora de usar, pela conta do tempo: nao precisa de um relogio rodando em paralelo.
+            balde.fichas = min(self.capacidade, balde.fichas + (agora - balde.atualizado) * self.por_segundo)
+            balde.atualizado = agora
+            if balde.fichas >= 1:
+                balde.fichas -= 1
+                return 0.0
+            return (1 - balde.fichas) / self.por_segundo  # recusado nao paga: insistir nao aumenta a espera

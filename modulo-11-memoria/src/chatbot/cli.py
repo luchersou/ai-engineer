@@ -1,4 +1,4 @@
-"""Chat no terminal. PRONTO.
+"""Chat no terminal.
 
     uv run chat --usuario ana                # sessao nova; a memoria de longo prazo continua
     uv run chat --usuario ana --continuar    # retoma a ultima sessao (memoria de curto prazo)

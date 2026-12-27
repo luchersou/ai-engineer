@@ -1,4 +1,4 @@
-"""Anthropic (Messages API). PRONTO: use como referencia para os outros provedores."""
+"""Anthropic (Messages API). O SDK ja junta os eventos; compare com openai_api.py, que faz isso a mao."""
 
 import anthropic
 

@@ -1,7 +1,7 @@
 """Refaz com a API os arquivos preparados de dados/: contextos, imagens e grafo.
 
 Ja vem uma versao pronta de cada um, entao so rode isto se mudar os documentos ou para
-comparar o seu resultado. Usa a API e custa dinheiro. Precisa do TODO 2.
+comparar o resultado. Usa a API e custa dinheiro.
 
 Grava em dados/*.novo.json, para voce comparar antes de substituir.
 

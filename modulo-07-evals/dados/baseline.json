@@ -1,0 +1,23 @@
+{
+  "modulo4": {
+    "recall@4": 0.5677,
+    "completo": 0.5312,
+    "mrr": 0.474,
+    "ndcg@4": 0.4946,
+    "abstencao": 0.0
+  },
+  "modulo5": {
+    "recall@4": 0.6198,
+    "completo": 0.5625,
+    "mrr": 0.5495,
+    "ndcg@4": 0.5765,
+    "abstencao": 0.0
+  },
+  "avancado": {
+    "recall@4": 1.0,
+    "completo": 1.0,
+    "mrr": 0.875,
+    "ndcg@4": 0.9036,
+    "abstencao": 0.5714
+  }
+}

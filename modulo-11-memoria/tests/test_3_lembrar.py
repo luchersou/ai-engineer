@@ -1,4 +1,4 @@
-"""TODO 3: lembrar sem duplicar."""
+"""Lembrar sem duplicar."""
 
 from falsos import EmbedderFalso
 

@@ -1,10 +1,12 @@
 """Gerar a resposta com LCEL: prompt | modelo | parser."""
 
 import re
+from operator import itemgetter
 
 from langchain_core.documents import Document
+from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import Runnable
+from langchain_core.runnables import Runnable, RunnableBranch, RunnablePassthrough
 
 NAO_SEI = "Não encontrei essa informação nos documentos."
 
@@ -28,7 +30,7 @@ PROMPT = ChatPromptTemplate.from_messages(
 
 
 def formatar_fontes(docs: list[Document]) -> str:
-    """PRONTO. Numera as fontes como no modulo 5."""
+    """Numera as fontes como no modulo 5."""
     return "\n".join(
         f'<fonte id="{i}" origem="{d.metadata["arquivo"]}">\n{d.page_content}\n</fonte>'
         for i, d in enumerate(docs, start=1)
@@ -36,26 +38,27 @@ def formatar_fontes(docs: list[Document]) -> str:
 
 
 def citadas(texto: str, docs: list[Document]) -> dict[int, Document]:
-    """PRONTO. Numeros entre colchetes que correspondem a uma fonte de verdade."""
+    """Numeros entre colchetes que correspondem a uma fonte de verdade."""
     numeros = dict.fromkeys(int(n) for g in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", texto) for n in g.split(","))
     return {n: docs[n - 1] for n in numeros if 1 <= n <= len(docs)}
 
 
 def montar_cadeia(buscador: Runnable, llm: Runnable) -> Runnable:
-    """TODO 5: a cadeia inteira em LCEL.
-
-    Entrada: {"pergunta": str}. Saida: {"pergunta": str, "fontes": list[Document], "resposta": str}.
-
-      1. Busque: RunnablePassthrough.assign(fontes=itemgetter("pergunta") | buscador).
-         `assign` roda o que voce passar e ACRESCENTA a chave ao dict que entrou.
-      2. Gere: outro .assign(resposta=...), em que `...` e
-         {"fontes": formatar_fontes(x["fontes"]), "pergunta": ...} | PROMPT | llm | StrOutputParser().
-         Para transformar o dict antes do PROMPT, use RunnableLambda (ou uma funcao comum:
-         dentro de uma cadeia, o LCEL a converte sozinho).
-      3. Sem fontes, a resposta e NAO_SEI e o llm NAO e chamado (o modulo 5 fazia o mesmo).
-         Dica: RunnableBranch((condicao, se_verdade), padrao), ou um if dentro de um RunnableLambda.
+    """{"pergunta": str} -> {"pergunta": str, "fontes": list[Document], "resposta": str}
 
     Por que devolver as fontes junto: a resposta cita [1] e [2], e quem chamou precisa saber
     o que e cada numero. Uma cadeia que devolve so a string perde isso.
     """
-    raise NotImplementedError("TODO 5: montar_cadeia")
+    gerar = (
+        # Uma funcao comum dentro da cadeia: o LCEL a converte em RunnableLambda sozinho.
+        (lambda x: {"fontes": formatar_fontes(x["fontes"]), "pergunta": x["pergunta"]})
+        | PROMPT
+        | llm
+        | StrOutputParser()
+    )
+    responder = RunnableBranch(
+        (lambda x: not x["fontes"], lambda _: NAO_SEI),  # sem fontes, nao paga pelo modelo
+        gerar,
+    )
+    # assign roda o que recebe e ACRESCENTA a chave ao dict que entrou.
+    return RunnablePassthrough.assign(fontes=itemgetter("pergunta") | buscador).assign(resposta=responder)

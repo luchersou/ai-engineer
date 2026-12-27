@@ -1,4 +1,4 @@
-"""Ja passa: custo, sessoes, perfil, chamadas ao modelo, extracao e resumo."""
+"""A base: custo, sessoes, perfil, chamadas ao modelo, extracao e resumo."""
 
 import pytest
 from falsos import ClienteFalso, EmbedderFalso, json_resposta, resposta, uso

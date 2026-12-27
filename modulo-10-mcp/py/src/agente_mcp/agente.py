@@ -1,7 +1,7 @@
-"""O agente de pesquisa do modulo 9, agora com a busca vinda do servidor MCP. PRONTO.
+"""O agente de pesquisa do modulo 9, agora com a busca vinda do servidor MCP.
 
 Usa o agente pronto do LangChain (create_agent + HumanInTheLoopMiddleware), o mesmo que o
-modulo 9 comparou com o grafo feito a mao. Assim este modulo nao depende dos TODOs de la.
+modulo 9 comparou com o grafo feito a mao. As duas versoes se comportam igual; esta tem menos codigo.
 """
 
 from collections.abc import Sequence
@@ -17,8 +17,13 @@ from .ferramentas import sensiveis
 
 
 def montar(llm, ferramentas_mcp: Sequence[BaseTool], sistema: Sistema, checkpointer: Checkpointer):
-    """Tools do MCP (pesquisa) + acoes locais do modulo 9. Quem pede aprovacao sai do TODO 6."""
-    ferramentas = [*ferramentas_mcp, *criar_acoes(sistema)]
+    """Tools do MCP + acoes locais do modulo 9. Quem pede aprovacao sai de `sensiveis`.
+
+    Se o servidor ja oferece uma acao com o mesmo nome (abrir_chamado, com MCP_ACOES=1), vale a
+    dele: duas tools com o mesmo nome confundem o modelo, e a API recusa a requisicao.
+    """
+    do_servidor = {f.name for f in ferramentas_mcp}
+    ferramentas = [*ferramentas_mcp, *(a for a in criar_acoes(sistema) if a.name not in do_servidor)]
     pedir_aprovacao = sensiveis(ferramentas)
     agente = create_agent(
         llm,

@@ -1,4 +1,4 @@
-"""TODO 2: embeddings com o Titan."""
+"""Embeddings com o Titan."""
 
 import json
 

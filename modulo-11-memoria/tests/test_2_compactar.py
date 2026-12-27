@@ -1,4 +1,4 @@
-"""TODO 2: compactar em degraus."""
+"""Compactar em degraus."""
 
 from test_1_janela import tamanho, textos, turnos
 

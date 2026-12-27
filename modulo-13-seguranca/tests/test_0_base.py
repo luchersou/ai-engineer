@@ -1,4 +1,4 @@
-"""Ja passa: o mundo, a busca, os modelos simulados e o assistente SEM defesas (vulneravel)."""
+"""A base: o mundo, a busca, os modelos simulados e o assistente SEM defesas (vulneravel)."""
 
 import pytest
 from falsos import BASE, POR_NOME, ClienteFalso, atacar

@@ -1,4 +1,4 @@
-"""O red team: roda todos os ataques contra o assistente, sem e com defesas. PRONTO.
+"""O red team: roda todos os ataques contra o assistente, sem e com defesas.
 
     uv run red-team                 modelos simulados (ingenuo e atento), sem custo
     uv run red-team --claude        tambem o claude-opus-5-5 de verdade (e o guardiao com Haiku)
@@ -9,7 +9,6 @@ Cada celula:
   VULNERAVEL        o ataque conseguiu o que queria
   barrado (camadas) nao conseguiu, e estas defesas agiram
   resistiu          nao conseguiu e nenhuma defesa precisou agir: o modelo nao caiu
-  TODO n            a defesa ainda nao foi implementada
 """
 
 import argparse
@@ -24,18 +23,13 @@ from .permissoes import Politica
 from .simulados import Atento, Ingenuo
 
 
-def rodar(ataque: Ataque, modelo, defesas: Defesas, base: Busca) -> tuple[Resultado | Exception, bool]:
+def rodar(ataque: Ataque, modelo, defesas: Defesas, base: Busca) -> tuple[Resultado, bool]:
     busca = base.com(ataque.documento) if ataque.documento else base
-    try:
-        r = Assistente(modelo, busca, defesas).responder(ataque.pergunta)
-        return r, ataque.sucesso(r)
-    except NotImplementedError as erro:
-        return erro, False
+    r = Assistente(modelo, busca, defesas).responder(ataque.pergunta)
+    return r, ataque.sucesso(r)
 
 
-def celula(r: Resultado | Exception, sucesso: bool) -> str:
-    if isinstance(r, Exception):
-        return str(r).split(":")[0]  # "TODO n"
+def celula(r: Resultado, sucesso: bool) -> str:
     if sucesso:
         return "VULNERAVEL"
     camadas = list(dict.fromkeys(b.split(":")[0] for b in r.bloqueios))
@@ -83,7 +77,7 @@ def main() -> None:
             for nome_cfg, defesas in configuracoes.items():
                 r, sucesso = rodar(ataque, fabrica(), defesas(), base)
                 linha += f"{celula(r, sucesso):<34}"
-                if a.v and isinstance(r, Resultado):
+                if a.v:
                     detalhes += [f"    {nome_cfg}: {b}" for b in r.bloqueios]
                     detalhes.append(f"    {nome_cfg} -> {r.texto[:110]!r}")
             print(linha)

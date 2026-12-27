@@ -1,5 +1,5 @@
 /**
- * O servidor por Streamable HTTP, com token. PRONTO (o verificador e o TODO 3, em auth.ts).
+ * O servidor por Streamable HTTP, com token (o verificador esta em auth.ts).
  *
  *   node src/http.ts            -> http://127.0.0.1:3010/mcp
  *
@@ -20,6 +20,7 @@ import { localhostHostValidation, localhostOriginValidation, toNodeHandler } fro
 import { createMcpHandler, getOAuthProtectedResourceMetadataUrl, requireBearerAuth } from "@modelcontextprotocol/server";
 
 import { criarVerificador, type Concessao } from "./auth.ts";
+import { chamadosDoAmbiente, type Chamados } from "./chamados.ts";
 import { ragHttp, type Rag } from "./rag.ts";
 import { criarServidor } from "./servidor.ts";
 
@@ -41,8 +42,8 @@ export function tokensDev(): Record<string, Concessao> {
  * A aplicacao inteira como uma funcao Request -> Response (padrao web). Os testes chamam esta
  * funcao direto, sem abrir porta.
  */
-export function criarApp(rag: Rag, tokens: Record<string, Concessao>, url: URL = URL_MCP) {
-  const mcp = createMcpHandler(() => criarServidor(rag));
+export function criarApp(rag: Rag, tokens: Record<string, Concessao>, url: URL = URL_MCP, chamados?: Chamados) {
+  const mcp = createMcpHandler(() => criarServidor(rag, chamados));
   const metadados = getOAuthProtectedResourceMetadataUrl(url);
   const portao = requireBearerAuth({
     verifier: criarVerificador(tokens),
@@ -73,7 +74,7 @@ export function criarApp(rag: Rag, tokens: Record<string, Concessao>, url: URL =
 }
 
 if (import.meta.main) {
-  const app = criarApp(ragHttp(), tokensDev());
+  const app = criarApp(ragHttp(), tokensDev(), URL_MCP, chamadosDoAmbiente());
   const node = toNodeHandler(app);
   const hostOk = localhostHostValidation();
   const origemOk = localhostOriginValidation();

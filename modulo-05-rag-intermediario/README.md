@@ -30,20 +30,14 @@ A primeira etapa é rápida e precisa só **não deixar o trecho certo de fora**
 
 ## O que foi feito
 
-| Arquivo | Papel | Estado |
-|---|---|---|
-| `leitores.py` | Tudo vira Markdown com títulos, mais metadados | Pronto |
-| `chunking.py` | Chunking por estrutura | **TODO 1** |
-| `chunking.py` | Chunking semântico, para comparar | Pronto |
-| `ranking.py` | Filtro de metadados | **TODO 2** |
-| `lexica.py` | BM25 | **TODO 3** |
-| `ranking.py` | RRF | **TODO 4** |
-| `ranking.py` | Reranking | **TODO 5** |
-| `consulta.py` | Juntar os resultados do multi-query | **TODO 6** |
-| `consulta.py` | Reescrita, variações e HyDE (chamadas ao modelo) | Pronto |
-| `buscador.py` | O funil, com cada peça ligável | Pronto |
-
-Spoilers: `chunking.py` e `llm.py` contêm soluções dos TODOs do módulo 4.
+| Arquivo | Papel |
+|---|---|
+| [leitores.py](src/rag/leitores.py) | Tudo vira Markdown com títulos, mais metadados |
+| [chunking.py](src/rag/chunking.py) | Chunking por estrutura e semântico, para comparar |
+| [lexica.py](src/rag/lexica.py) | BM25 |
+| [ranking.py](src/rag/ranking.py) | Filtro de metadados, RRF e reranking |
+| [consulta.py](src/rag/consulta.py) | Reescrita, variações, HyDE e a junção dos resultados |
+| [buscador.py](src/rag/buscador.py) | O funil, com cada peça ligável |
 
 Por que assim:
 
@@ -72,26 +66,21 @@ ORDER BY ts_rank(to_tsvector('portuguese', texto), q) DESC LIMIT 10;
 ```bash
 cd modulo-05-rag-intermediario
 uv sync
-uv run pytest                                             # vermelho = TODO
-uv run rag "o que é RN-5204?" --so-busca --baseline       # já funciona: a busca do módulo 4
-uv run python experimentos/comparar.py                    # mostra o baseline e os TODOs que faltam
-```
-
-Depois dos TODOs 1 a 5:
-
-```bash
+uv run pytest
+uv run python experimentos/comparar.py                    # sem chave; alguns minutos em CPU
+uv run rag "o que é RN-5204?" --so-busca --baseline       # a busca do módulo 4
 uv run rag "o que é RN-5204?" --so-busca                  # sem chave
 uv run rag "diária de hotel" --so-busca --antigos         # inclui os revogados
 uv run rag "posso levar minha esposa na viagem?"          # com credencial da Anthropic
 uv run rag                                                # chat, agora com memória da conversa
-uv run rag "quanto gasto com hotel?" --consulta multi     # ou hyde (TODO 6)
+uv run rag "quanto gasto com hotel?" --consulta multi     # ou hyde
 ```
 
 Na primeira vez, o reranker multilíngue baixa cerca de 560 MB para `.cache/`, na raiz. O experimento baixa também o modelo só em inglês, de 80 MB.
 
 ## Resultados
 
-`experimentos/comparar.py`, com uma solução dos TODOs: 36 perguntas, melhorias somadas uma por vez.
+`experimentos/comparar.py`: 36 perguntas, melhorias somadas uma por vez.
 
 | Configuração | Acerto@1 | Acerto@4 | Versão | Literal | Paráfrase | Tempo |
 |---|---|---|---|---|---|---|
@@ -115,19 +104,50 @@ O que dá para tirar daqui:
 
 **Desconfie dos 100%.** São 36 perguntas, uma vale quase 3 pontos, e quem escreveu as perguntas também escreveu os documentos. Os 100% dizem que este teste ficou fácil para esta busca, não que ela nunca erra. Multi-query e HyDE não foram medidos, porque usam a API: rode com `--llm`.
 
-## O que testar
+## Para revisar
 
-1. Rode `comparar.py --erros`. Que tipo de pergunta cada técnica conserta? Alguma passou a errar o que acertava?
-2. Depois do TODO 3, veja por que a híbrida piora as paráfrases. Que palavra comum puxa o trecho errado?
-3. Busque "RN-5204" com e sem `--baseline`.
-4. Busque "diária de hotel" com `--antigos`. Por que o manual revogado vem em primeiro, até com o reranker? O que só o metadado sabe?
-5. Mude `candidatos` de 10 para 4 e para 20. O que acontece com acerto e tempo?
-6. Escreva 5 perguntas que façam o pipeline completo errar. É assim que um teste melhora.
-7. No chat: "qual o limite para hotel em São Paulo?" e depois "e em Recife?". Compare com o módulo 4.
-8. Rode `comparar.py --llm`. Multi-query e HyDE ganham da híbrida pura? Pagam a chamada extra?
+Tudo medido aqui, menos o que usa a API.
 
-## Perguntas para fechar
+**O que cada técnica conserta, e o que ela estraga?** (`comparar.py --erros`)
 
-- Se você só pudesse adicionar **uma** técnica ao módulo 4, qual seria? E se a resposta precisasse sair em 200 ms?
-- Por que o filtro precisa agir antes de escolher os k?
-- O reranker recebe 10 candidatos, e o trecho certo ficou em 11º. O que fazer?
+| Técnica | Consertou | Passou a errar |
+|---|---|---|
+| Filtro de vigência | as perguntas em que o manual de 2023 respondia | |
+| Híbrida | códigos (RN-5204, RN-5201) e ramais, que subiram para 2º | "Cerveja no jantar" (4º), "receber dinheiro antes de viajar" (2º), "computador novo" (2º), "de quantos em quantos dias trocar a senha" (fora) |
+| Rerank só em inglês | todos os literais | paráfrases em português |
+| Rerank multilíngue | tudo o que faltava | |
+
+**Por que a híbrida piora as paráfrases?** Porque o BM25 vê palavras, não a pergunta. Em "De quantos em quantos dias preciso **trocar** a **senha**?", os primeiros dele são "conta bloqueada por excesso de tentativas de *senha*" e "pode *trocar* por auxílio-combustível". Em "receber **dinheiro** antes de viajar", o primeiro é "20 minutos para *receber* a mercadoria". Uma palavra comum basta para um trecho errado ganhar pontos no RRF.
+
+**"RN-5204", com e sem a híbrida?** No baseline, os códigos do grupo certo vêm em 3º. No funil completo, em 1º. Para o embedding, todos os códigos são quase o mesmo texto.
+
+**Por que o manual revogado ganha até com o reranker?** Com `--antigos`, "diária de hotel" dá 3,76 ao de 2023 e 2,84 ao atual. Ele está certo pelo que lê: o texto antigo responde de forma mais direta. Que ele foi revogado não está no texto, só no metadado. Nenhum modelo melhor resolve isso.
+
+**`candidatos` em 4, 10 ou 20?**
+
+| Candidatos | Acerto@1 | Tempo por pergunta |
+|---|---|---|
+| 4 | 100% | 0,9 s |
+| 10 (padrão) | 100% | 2,4 s |
+| 20 | 100% | 5,3 s |
+
+O tempo cresce junto com o número de pares que o reranker lê, e o acerto não muda. Nesta base, 4 bastariam. O 10 é folga para perguntas mais difíceis que estas 36, e essa folga custa 1,5 s: numa base real, é a primeira coisa a medir.
+
+**Que perguntas ainda quebram este funil?** Estas quatro, escritas para isso:
+
+| Pergunta | O que acontece | Precisa de |
+|---|---|---|
+| "Quanto gasto no total com hotel e comida em 3 dias em Recife?" | acha os dois trechos, com notas baixas (-4,3 e -4,9); a conta fica para o modelo | ferramenta de cálculo (módulo 2) |
+| "O que mudou no limite de hotel do manual antigo para o atual?" | só vê o atual: o filtro esconde o antigo | buscar sem filtro, de propósito |
+| "Quais despesas de viagem não são reembolsadas?" | a lista está espalhada, e só 4 trechos entram | seção inteira ou várias buscas (módulo 6) |
+| "Posso trabalhar de casa na sexta?" | a resposta não existe, e vem "atendimento de segunda a sexta" com -5,9 | saber desistir (corretivo, módulo 6) |
+
+**"E em Recife?" ficou melhor que no módulo 4?** Aqui, buscar isso cru já traz hospedagem em 1º, mas por acaso: o 2º é vale-refeição e o 3º, acidentes. Reescrita como "Qual o limite para hotel em Recife?", os quatro são de hospedagem e alimentação. A reescrita usa a API; a busca pela pergunta já reescrita foi medida.
+
+**Multi-query e HyDE valem a chamada extra?** Não medido (`--llm`). Com 100% nestas perguntas, não há o que ganhar: seria preciso um conjunto mais difícil.
+
+## Ideias para guardar
+
+- **Uma técnica só para somar ao módulo 4?** O reranker multilíngue, com o filtro de vigência se houver documento revogado. Sem a híbrida, os dois já chegam a 97%. Se a resposta precisa sair em 200 ms, o reranker em CPU está fora: ficam filtro e híbrida, com 94% de acerto@4, e o modelo lê os quatro.
+- **O filtro age antes de escolher os k.** Depois, ele tiraria trechos da lista pronta: se 3 dos 4 fossem do manual antigo, sobraria um.
+- **O trecho certo ficou em 11º, e o reranker recebe 10.** Ele não conserta o que não vê. Aumente `candidatos` (e pague em tempo), ou melhore a primeira etapa, que só precisa não deixar o certo de fora.

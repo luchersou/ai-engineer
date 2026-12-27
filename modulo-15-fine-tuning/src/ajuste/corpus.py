@@ -1,4 +1,4 @@
-"""Os trechos, as perguntas de treino e as de teste. PRONTO.
+"""Os trechos, as perguntas de treino e as de teste.
 
 Os trechos sao os do modulo 5 (secoes, 400 caracteres, sem contexto nem imagens): o que o
 embedder ve na busca, sem as outras tecnicas do modulo 6 escondendo a diferenca.

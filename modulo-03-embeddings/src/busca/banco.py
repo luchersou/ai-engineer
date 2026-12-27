@@ -46,35 +46,42 @@ def inserir(conn: psycopg.Connection, tabela: str, textos: list[str], vetores: n
 def buscar(conn: psycopg.Connection, tabela: str, consulta: np.ndarray, k: int = 3) -> list[Achado]:
     """Os k textos mais parecidos por cosseno.
 
-    TODO 4: escreva o SELECT.
-      - Colunas: texto e a similaridade. O operador da DISTANCIA de cosseno, entao
-        similaridade = 1 - (vetor <=> consulta).
-      - O ORDER BY deve usar a distancia pura, `vetor <=> %s`, em ordem crescente, com LIMIT.
-        Se ordenar por `1 - (...)`, o resultado e igual, mas o Postgres ignora o indice.
-      - Valores vao por parametro (%s ou %(nome)s). O nome da tabela, por Identifier,
-        como nas funcoes acima.
-      - conn.execute(...).fetchall() devolve uma lista de tuplas.
+    O `<=>` da a DISTANCIA de cosseno, entao similaridade = 1 - distancia. O ORDER BY usa a
+    distancia pura: com `1 - (...)` o resultado seria igual, mas o Postgres ignoraria o indice.
     """
-    raise NotImplementedError("TODO 4: banco.buscar")
+    linhas = conn.execute(
+        SQL(
+            "SELECT texto, 1 - (vetor <=> %(consulta)s) FROM {} "
+            "ORDER BY vetor <=> %(consulta)s LIMIT %(k)s"
+        ).format(Identifier(tabela)),
+        {"consulta": consulta, "k": k},
+    ).fetchall()
+    return [Achado(texto, similaridade) for texto, similaridade in linhas]
 
 
 def criar_indice(conn: psycopg.Connection, tabela: str, tipo: str) -> None:
     """Cria um indice aproximado na coluna vetor. `tipo` e "hnsw" ou "ivfflat".
 
-    TODO 5: implemente.
-      HNSW:     CREATE INDEX ON <tabela> USING hnsw (vetor vector_cosine_ops)
-      IVFFlat:  CREATE INDEX ON <tabela> USING ivfflat (vetor vector_cosine_ops) WITH (lists = <n>)
-                O pgvector sugere lists = linhas / 1000 (no minimo 1).
-
-      - `vector_cosine_ops` precisa combinar com o `<=>` da busca. Se nao combinar, nao
-        ha erro: o indice so nunca e usado.
-      - Outro tipo: levante ValueError.
+    `vector_cosine_ops` precisa combinar com o `<=>` da busca. Se nao combinar, nao ha
+    erro: o indice so nunca e usado.
     """
-    raise NotImplementedError("TODO 5: banco.criar_indice")
+    nome = Identifier(tabela)
+    if tipo == "hnsw":
+        conn.execute(SQL("CREATE INDEX ON {} USING hnsw (vetor vector_cosine_ops)").format(nome))
+    elif tipo == "ivfflat":
+        # Os grupos saem dos dados que ja estao na tabela: crie este indice DEPOIS de inserir.
+        # lists = linhas / 1000 e a sugestao do pgvector para ate 1 milhao de linhas.
+        (linhas,) = conn.execute(SQL("SELECT count(*) FROM {}").format(nome)).fetchone()
+        conn.execute(
+            SQL("CREATE INDEX ON {} USING ivfflat (vetor vector_cosine_ops) WITH (lists = {})")
+            .format(nome, Literal(max(1, linhas // 1000)))
+        )
+    else:
+        raise ValueError(f"tipo de indice desconhecido: {tipo}. Use hnsw ou ivfflat")
 
 
 def plano(conn: psycopg.Connection, tabela: str, consulta: np.ndarray, k: int = 3) -> str:
-    """PRONTO: mostra como o Postgres executaria a busca. Procure "Index Scan" ou "Seq Scan"."""
+    """Mostra como o Postgres executaria a busca. Procure "Index Scan" ou "Seq Scan"."""
     linhas = conn.execute(
         SQL("EXPLAIN SELECT texto FROM {} ORDER BY vetor <=> %s LIMIT %s").format(Identifier(tabela)),
         (consulta, k),

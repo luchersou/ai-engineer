@@ -1,4 +1,4 @@
-"""A aplicacao CDK: le as opcoes e monta a pilha. PRONTO.
+"""A aplicacao CDK: le as opcoes e monta a pilha.
 
     npx aws-cdk@2 synth                                         eco + palavras (sem Bedrock)
     npx aws-cdk@2 synth -c gerador=bedrock -c embedder=titan    o RAG completo

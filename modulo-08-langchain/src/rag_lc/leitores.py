@@ -1,6 +1,6 @@
 """Arquivo vira Document do LangChain. Os documentos sao os do modulo 5, lidos de la.
 
-ler_pdf e ler_html estao PRONTOS (iguais aos do modulo 5). O TODO 1 e o loader.
+ler_pdf e ler_html sao iguais aos do modulo 5. O que muda e o embrulho: um BaseLoader.
 """
 
 import json
@@ -54,18 +54,13 @@ class LeitorDocumentos(BaseLoader):
         self.raiz = raiz
 
     def lazy_load(self) -> Iterator[Document]:
-        """TODO 1: implemente como GERADOR (use yield, nao devolva lista).
-
-          - metadados = json de raiz/dados/metadados.json: {"arquivo.pdf": {"area": ..., "vigente": ...}}
-          - Para cada arquivo de raiz/documentos, em ordem alfabetica, cuja extensao esteja em
-            LEITORES: yield Document(page_content=<markdown>, metadata={...}).
-          - metadata: "arquivo" (so o nome, ex. "beneficios.html") mais tudo de metadados[arquivo].
-
-        Document e o tipo que todo o LangChain entende: texto em `page_content`, o resto em
-        `metadata`. O nosso Trecho do modulo 5 tinha campos fixos; aqui e um dict livre, e o
-        filtro, o splitter e o retriever leem dele.
+        """Um Document por arquivo, em ordem alfabetica: texto em page_content, o resto em metadata.
 
         Por que gerador: `load()` (da classe-mae) faz list(lazy_load()). Com mil PDFs, quem
         quiser processar um por vez nao precisa ter todos na memoria.
         """
-        raise NotImplementedError("TODO 1: LeitorDocumentos.lazy_load")
+        metadados = json.loads((self.raiz / "dados" / "metadados.json").read_text(encoding="utf-8"))
+        for caminho in sorted((self.raiz / "documentos").iterdir()):
+            if leitor := LEITORES.get(caminho.suffix):
+                # metadata e um dict livre: o filtro, o splitter e o retriever leem dele.
+                yield Document(leitor(caminho), metadata={"arquivo": caminho.name, **metadados[caminho.name]})

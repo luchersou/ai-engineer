@@ -1,4 +1,4 @@
-"""Junta as pecas. PRONTO: cada melhoria e uma chave que liga e desliga.
+"""Junta as pecas: cada melhoria e uma chave que liga e desliga.
 
 Em memoria, sem banco: sao menos de 100 trechos, e o foco aqui e qualidade de busca.
 O README mostra como cada parte fica no Postgres.

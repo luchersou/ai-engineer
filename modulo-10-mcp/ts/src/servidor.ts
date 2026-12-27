@@ -3,9 +3,9 @@
  *
  *   | Primitiva | Quem decide usar | Aqui                                           |
  *   |-----------|------------------|------------------------------------------------|
- *   | tool      | o MODELO         | buscar_documentos (TODO 1)                     |
- *   | resource  | o APP / a pessoa | documento://{nome}, um por arquivo (TODO 2)    |
- *   | prompt    | a PESSOA         | resumir_documento (pronto, para copiar o jeito)|
+ *   | tool      | o MODELO         | buscar_documentos (e abrir_chamado, opcional)  |
+ *   | resource  | o APP / a pessoa | documento://{nome}, um por arquivo             |
+ *   | prompt    | a PESSOA         | resumir_documento                              |
  *
  * Este arquivo nao sabe se vai rodar por stdio ou HTTP: quem escolhe e stdio.ts ou http.ts.
  * E nao sabe de onde vem a busca: recebe um `Rag` (a ponte, ou um falso nos testes).
@@ -14,6 +14,7 @@
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
+import type { Chamados } from "./chamados.ts";
 import type { Rag } from "./rag.ts";
 
 export const INSTRUCOES = `Documentos internos da Rota Norte Logistica: manuais, beneficios, contratos,
@@ -21,69 +22,127 @@ clientes, equipes, sistemas e codigos de erro. Use buscar_documentos com termos 
 um codigo, um assunto), uma busca por elo quando a pergunta liga varias coisas. Cite a referencia
 entre colchetes, como vem no resultado.`;
 
-export function criarServidor(rag: Rag): McpServer {
+export function criarServidor(rag: Rag, chamados?: Chamados): McpServer {
   const servidor = new McpServer({ name: "rota-norte-rag", version: "0.1.0" }, { instructions: INSTRUCOES });
   registrarBusca(servidor, rag);
   registrarDocumentos(servidor, rag);
   registrarPrompts(servidor, rag);
+  if (chamados) registrarChamados(servidor, chamados);
   return servidor;
 }
 
-// --- TODOs ---------------------------------------------------------------------------------
-
 /**
- * TODO 1: a tool `buscar_documentos`.
- *
- *   servidor.registerTool("buscar_documentos", { ...config }, async ({ consulta, k }) => ({ ...resultado }))
- *
- * Config:
- *   - description: e o que o modelo le para decidir quando chamar. Diga O QUE tem nos documentos
- *     e COMO consultar (termos especificos). Compare com a do modulo 9 (ferramentas.py).
- *   - inputSchema: z.object com `consulta` (texto nao vazio) e `k` (inteiro de 1 a 10, padrao 4).
- *     Use .describe() em cada campo: vira a descricao do parametro no JSON Schema.
- *   - outputSchema: z.object({ trechos: z.array(z.object({ referencia, texto })) }).
- *   - annotations: { readOnlyHint: true, openWorldHint: false }. Diz ao cliente que a tool so le
- *     e nao fala com o mundo de fora. O agente da pasta py/ usa isso (TODO 6).
- *
- * Resultado:
- *   - content: UM bloco de texto com os trechos no formato do modulo 9, "[referencia]\ntexto",
- *     separados por linha em branco. Sem trechos: "Nada encontrado.".
- *   - structuredContent: { trechos }. O SDK confere contra o outputSchema antes de mandar.
- *   - Se rag.buscar lancar erro (ponte fora do ar): NAO lance. Devolva
- *     { content: [texto com "A busca falhou: " + mensagem], isError: true }.
- *     Erro de tool e resultado, nao excecao: assim o MODELO le o erro e pode reagir.
+ * A tool de busca. Quem decide chamar e o MODELO, e ele so tem a `description` para decidir:
+ * por isso ela diz O QUE ha nos documentos e COMO consultar.
  */
 function registrarBusca(servidor: McpServer, rag: Rag): void {
-  // TODO 1. Enquanto estiver vazio, o servidor sobe, mas sem a tool.
+  servidor.registerTool(
+    "buscar_documentos",
+    {
+      title: "Buscar nos documentos da Rota Norte",
+      description:
+        "Busca nos documentos internos da Rota Norte: manuais, beneficios, contratos, clientes, equipes, " +
+        "sistemas e codigos de erro. Use termos especificos (um nome, um codigo, um assunto). Para " +
+        "perguntas que ligam varias coisas, faca uma busca por vez.",
+      // O SDK valida a entrada contra este schema ANTES de chamar o handler.
+      inputSchema: z.object({
+        consulta: z.string().min(1).describe("O que procurar, com termos especificos: 'RN-6305', 'reembolso de taxi'"),
+        k: z.number().int().min(1).max(10).default(4).describe("Quantos trechos devolver"),
+      }),
+      outputSchema: z.object({
+        trechos: z.array(z.object({ referencia: z.string(), texto: z.string() })),
+      }),
+      // So le e nao fala com o mundo de fora. O agente (py/) usa isto para decidir o que pede aprovacao.
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ consulta, k }) => {
+      try {
+        const trechos = await rag.buscar(consulta, k);
+        const texto = trechos.map((t) => `[${t.referencia}]\n${t.texto}`).join("\n\n") || "Nada encontrado.";
+        // `content` e para o modelo ler; `structuredContent`, para um programa usar sem interpretar texto.
+        return { content: [{ type: "text", text: texto }], structuredContent: { trechos } };
+      } catch (erro) {
+        // Erro de tool e RESULTADO, nao excecao: assim o modelo le o motivo e pode reagir.
+        return erroDeTool("A busca falhou", erro);
+      }
+    },
+  );
+}
+
+function erroDeTool(contexto: string, erro: unknown) {
+  const mensagem = erro instanceof Error ? erro.message : String(erro);
+  return { content: [{ type: "text" as const, text: `${contexto}: ${mensagem}` }], isError: true };
 }
 
 /**
- * TODO 2: cada documento como um resource, pelo template `documento://{nome}`.
- *
- *   servidor.registerResource("documento", new ResourceTemplate("documento://{nome}", { list, complete }),
- *                             { description, mimeType: "text/markdown" }, ler)
- *
- *   - list: async () => ({ resources: [...] }), um item por nome de rag.documentos():
- *     { uri: `documento://${nome}`, name: nome, mimeType: "text/markdown" }.
- *     Sem `list`, o template existe mas nenhum documento aparece em resources/list.
- *   - complete: { nome: async (parcial) => nomes que comecam com `parcial` }. E o autocompletar
- *     que o cliente mostra quando a pessoa digita o nome.
- *   - ler: async (uri, { nome }) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text }] }),
- *     com text = await rag.documento(String(nome)).
- *     Se vier null, lance new ResourceNotFoundError(uri.href). Aqui e excecao mesmo: quem pediu
- *     o resource foi o app, e o protocolo tem um erro proprio para isso.
- *
- * Por que resource e nao mais uma tool: o documento inteiro e CONTEXTO que a pessoa escolhe anexar
- * (no Claude Desktop, pelo "+"), nao uma acao que o modelo decide tomar.
+ * Cada documento como um resource. Por que nao mais uma tool: o documento inteiro e CONTEXTO que a
+ * pessoa escolhe anexar (no Claude Desktop, pelo "+"), nao uma acao que o modelo decide tomar.
  */
 function registrarDocumentos(servidor: McpServer, rag: Rag): void {
-  // TODO 2. Enquanto estiver vazio, o servidor sobe, mas sem resources.
+  servidor.registerResource(
+    "documento",
+    new ResourceTemplate("documento://{nome}", {
+      // Sem `list`, o template existe mas nenhum documento aparece em resources/list.
+      list: async () => ({
+        resources: (await rag.documentos()).map((nome) => ({
+          uri: `documento://${nome}`,
+          name: nome,
+          mimeType: "text/markdown",
+        })),
+      }),
+      // O autocompletar que o cliente mostra enquanto a pessoa digita o nome.
+      complete: { nome: async (parcial) => (await rag.documentos()).filter((n) => n.startsWith(parcial)) },
+    }),
+    { description: "Um documento interno da Rota Norte, inteiro, em markdown", mimeType: "text/markdown" },
+    async (uri, { nome }) => {
+      const texto = await rag.documento(String(nome));
+      // Aqui e excecao mesmo: quem pediu foi o app, e o protocolo tem um erro proprio para isso.
+      if (texto === null) throw new ResourceNotFoundError(uri.href);
+      return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: texto }] };
+    },
+  );
 }
 
-// --- Pronto ---------------------------------------------------------------------------------
+/**
+ * A unica tool que MUDA alguma coisa. So existe se o servidor subir com `chamados` (MCP_ACOES=1).
+ *
+ * Por que desligada por padrao: quem conecta um servidor de busca nao espera que ele aja. As
+ * anotacoes dizem o oposto das da busca, e e por elas que o agente pede aprovacao.
+ */
+function registrarChamados(servidor: McpServer, chamados: Chamados): void {
+  servidor.registerTool(
+    "abrir_chamado",
+    {
+      title: "Abrir chamado",
+      description:
+        "Abre um chamado para uma equipe de tecnologia da Rota Norte. Use so depois de confirmar nos " +
+        "documentos qual equipe e a responsavel.",
+      inputSchema: z.object({
+        equipe: z.enum(["Atlas", "Prisma", "Sentinela"]).describe("A equipe responsavel pelo sistema"),
+        titulo: z.string().min(1).describe("O problema em uma linha"),
+        descricao: z.string().min(1).describe("O que aconteceu, com o codigo do erro e as fontes"),
+        prioridade: z.enum(["baixa", "media", "alta"]),
+      }),
+      outputSchema: z.object({ numero: z.string() }),
+      // idempotentHint false: chamar duas vezes abre dois chamados. O cliente nao deve repetir sozinho.
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    async (chamado) => {
+      try {
+        const numero = await chamados.abrir(chamado);
+        return {
+          content: [{ type: "text", text: `Chamado ${numero} aberto para a equipe ${chamado.equipe}.` }],
+          structuredContent: { numero },
+        };
+      } catch (erro) {
+        return erroDeTool("O chamado nao foi aberto", erro);
+      }
+    },
+  );
+}
 
 /**
- * PRONTO. Um prompt e um modelo de mensagem que a PESSOA escolhe (no Claude Code, vira
+ * Um prompt e um modelo de mensagem que a PESSOA escolhe (no Claude Code, vira
  * /mcp__rota-norte__resumir_documento). Este anexa o documento inteiro como resource embutido,
  * e o argumento `nome` tem autocompletar (`completable`).
  */

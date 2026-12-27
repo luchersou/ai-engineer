@@ -1,4 +1,4 @@
-/** Um servidor stdio minimo, so para testar o cliente cru (TODOs 4 e 5) sem depender dos outros. */
+/** Um servidor stdio minimo, so para testar o cliente cru sem depender do servidor de verdade. */
 
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";

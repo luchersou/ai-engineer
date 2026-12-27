@@ -41,8 +41,6 @@ def main() -> None:
             um_passo(cliente, args.pergunta)
             return
         r = rodar_agente(cliente, args.pergunta, FERRAMENTAS, args.max_passos)
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}")
     except (AgenteParou, LimiteDePassos, anthropic.APIError) as erro:
         sys.exit(f"{type(erro).__name__}: {erro}")
     except TypeError as erro:

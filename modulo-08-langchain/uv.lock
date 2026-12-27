@@ -257,6 +257,27 @@ wheels = [
 ]
 
 [[package]]
+name = "evals"
+version = "0.1.0"
+source = { editable = "../modulo-07-evals" }
+dependencies = [
+    { name = "anthropic" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "rag" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "anthropic", specifier = ">=2.21,<3" },
+    { name = "numpy", specifier = ">=2.3" },
+    { name = "rag", editable = "../modulo-06-rag-avancado" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
+
+[[package]]
 name = "fastembed"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1550,6 +1571,31 @@ wheels = [
 ]
 
 [[package]]
+name = "rag"
+version = "0.3.0"
+source = { editable = "../modulo-06-rag-avancado" }
+dependencies = [
+    { name = "anthropic" },
+    { name = "beautifulsoup4" },
+    { name = "fastembed" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pypdf" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "anthropic", specifier = ">=2.21,<3" },
+    { name = "beautifulsoup4", specifier = ">=4.14,<5" },
+    { name = "fastembed", specifier = ">=0.10,<1" },
+    { name = "numpy", specifier = ">=2.3" },
+    { name = "pypdf", specifier = ">=7.4,<8" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
+
+[[package]]
 name = "rag-lc"
 version = "0.1.0"
 source = { editable = "." }
@@ -1568,6 +1614,9 @@ dependencies = [
 dev = [
     { name = "pytest" },
 ]
+evals = [
+    { name = "evals" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1583,6 +1632,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
+evals = [{ name = "evals", editable = "../modulo-07-evals" }]
 
 [[package]]
 name = "rank-bm25"

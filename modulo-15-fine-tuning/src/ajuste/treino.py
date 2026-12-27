@@ -17,16 +17,7 @@ from .dados import Par
 def perda_contrastiva(
     consultas: torch.Tensor, positivos: torch.Tensor, negativos: torch.Tensor | None = None, escala: float = 20.0
 ) -> torch.Tensor:
-    """TODO 3: a "Multiple Negatives Ranking Loss", com negativos do proprio lote.
-
-    Entradas: n consultas, os n positivos delas (mesma ordem) e, opcional, n negativos. Vetores
-    sem normalizar, formato (n, d).
-
-      1. Normalize tudo (`F.normalize(x, dim=-1)`): o produto escalar vira cosseno.
-      2. Candidatos: os positivos, seguidos dos negativos (se houver) -> (n, n) ou (2n, d).
-      3. Notas: consultas @ candidatos.T, vezes `escala` -> (n, n) ou (n, 2n).
-      4. A linha i e uma classificacao: "qual candidato e o meu?". A resposta certa e a coluna i.
-         `F.cross_entropy(notas, torch.arange(n))`.
+    """A "Multiple Negatives Ranking Loss", com negativos do proprio lote. Vetores (n, d).
 
     O truque: o positivo de uma pergunta e o negativo de todas as outras do lote. Com lote 16,
     cada pergunta ve 15 negativos de graca (31 com os hard negatives), sem rotulo nenhum a mais.
@@ -34,11 +25,15 @@ def perda_contrastiva(
     Por que a escala? Cosseno fica entre -1 e 1; sem multiplicar, o softmax fica quase uniforme
     e o gradiente, fraco. 20 e o padrao do sentence-transformers (temperatura 0,05).
     """
-    raise NotImplementedError("TODO 3: perda_contrastiva")
+    candidatos = positivos if negativos is None else torch.cat([positivos, negativos])
+    # Normalizados, o produto escalar vira cosseno. Notas: (n, n), ou (n, 2n) com os negativos.
+    notas = F.normalize(consultas, dim=-1) @ F.normalize(candidatos, dim=-1).T * escala
+    # Cada linha e uma classificacao: "qual candidato e o meu?". O certo da linha i e a coluna i.
+    return F.cross_entropy(notas, torch.arange(len(consultas), device=notas.device))
 
 
 def lotes(pares: list[Par], tamanho: int, rng: random.Random) -> list[list[Par]]:
-    """PRONTO. Embaralha e monta lotes sem dois pares com o mesmo positivo.
+    """Embaralha e monta lotes sem dois pares com o mesmo positivo.
 
     Dois pares com o mesmo trecho no lote viram falso negativo: o positivo de um e tratado como
     negativo do outro, e a perda empurra a pergunta para longe da propria resposta.
@@ -68,9 +63,10 @@ class Relatorio:
 
 
 def treinar(
-    modelo, pares: list[Par], epocas: int = 3, lote: int = 16, taxa: float = 2e-5, semente: int = 0, aviso=print
+    modelo, pares: list[Par], epocas: int = 3, lote: int = 16, taxa: float = 2e-5, semente: int = 0, aviso=print,
+    com_negativos: bool = True,
 ) -> Relatorio:
-    """PRONTO, usa o TODO 3. Treina so os parametros com requires_grad (com LoRA, so A e B).
+    """Treina so os parametros com requires_grad (com LoRA, so A e B).
 
     `modelo` e um SentenceTransformer, ou qualquer coisa com `.preprocess(textos)` e que, chamada
     com o resultado, devolva {"sentence_embedding": tensor}.
@@ -94,7 +90,7 @@ def treinar(
             perda = perda_contrastiva(
                 codificar([p.consulta for p in grupo]),
                 codificar([p.positivo for p in grupo]),
-                codificar([p.negativo for p in grupo]),
+                codificar([p.negativo for p in grupo]) if com_negativos else None,
             )
             otimizador.zero_grad()
             perda.backward()

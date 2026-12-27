@@ -33,8 +33,6 @@ class Memoria:
             )
             self._db.execute("CREATE TABLE IF NOT EXISTS lembrancas (id INTEGER PRIMARY KEY, usuario TEXT, texto TEXT, vetor BLOB)")
 
-    # --- Pronto -------------------------------------------------------------------------------
-
     def perfil(self, usuario: str) -> dict[str, str]:
         linhas = self._db.execute("SELECT chave, valor FROM perfil WHERE usuario = ?", (usuario,))
         return dict(linhas.fetchall())
@@ -74,36 +72,36 @@ class Memoria:
                 (texto, np.asarray(vetor, dtype=np.float32).tobytes(), id_),
             )
 
-    # --- TODOs --------------------------------------------------------------------------------
+    # --- Escrever e buscar por semelhanca -----------------------------------------------------
 
     def lembrar(self, usuario: str, texto: str) -> str:
-        """TODO 3: guarda uma lembranca sem criar duplicatas. Devolve "nova" ou "atualizada".
-
-          - vetor = self._embedder.documentos([texto])[0]
-          - Compare com as lembrancas DESTE usuario (self._vetores). Vetores normalizados:
-            similaridade de cosseno = produto escalar (matriz @ vetor).
-          - A mais parecida tem similaridade >= LIMIAR_DUPLICADA: substitua o texto e o vetor dela
-            pelos novos (self._atualizar) e devolva "atualizada". A versao nova ganha: se a pessoa
-            disse "trabalho em Curitiba" e depois "me mudei para Joinville", vale a ultima.
-          - Senao: self._inserir e devolva "nova".
+        """Guarda uma lembranca sem criar duplicatas. Devolve "nova" ou "atualizada".
 
         Sem isso, cada conversa repete "Ana trabalha em Curitiba" com palavras um pouco diferentes,
         e em um mes a memoria tem 30 copias da mesma coisa ocupando o contexto.
         """
-        raise NotImplementedError("TODO 3: lembrar")
+        vetor = self._embedder.documentos([texto])[0]
+        ids, _, matriz = self._vetores(usuario)  # so deste usuario
+        if ids:
+            notas = matriz @ vetor  # vetores normalizados: produto escalar = cosseno
+            melhor = int(np.argmax(notas))
+            if notas[melhor] >= LIMIAR_DUPLICADA:
+                # A versao nova ganha: "foi para a filial de Joinville" vale mais que a frase antiga.
+                self._atualizar(ids[melhor], texto, vetor)
+                return "atualizada"
+        self._inserir(usuario, texto, vetor)
+        return "nova"
 
     def recordar(self, usuario: str, consulta: str, k: int = 3, minimo: float = 0.3) -> list[str]:
-        """TODO 4: as lembrancas deste usuario que tem a ver com a consulta.
+        """Ate k lembrancas deste usuario parecidas com a consulta, da maior nota para a menor.
 
-          - vetor = self._embedder.consulta(consulta)  (consulta, nao documentos: o modelo do
-            modulo 6 trata pergunta e passagem de jeitos diferentes)
-          - notas = matriz @ vetor; fique so com as de nota >= minimo.
-          - Devolva ate k textos, da maior nota para a menor.
-          - Usuario sem lembrancas: lista vazia (cuidado com a matriz vazia).
-
-        Por que um minimo, e nao sempre as k melhores: toda lembranca que entra no contexto
-        disputa a atencao do modelo com a pergunta. Uma lembranca sem relacao ("prefere cafe")
-        numa pergunta sobre reembolso nao ajuda, e as vezes atrapalha: o modelo tenta usa-la.
-        Melhor zero lembrancas do que lembrancas erradas.
+        Por que um minimo, e nao sempre as k melhores: toda lembranca que entra no contexto disputa
+        a atencao do modelo com a pergunta. Uma sem relacao ("prefere cafe") numa pergunta sobre
+        reembolso as vezes atrapalha: o modelo tenta usa-la. Melhor zero do que erradas.
         """
-        raise NotImplementedError("TODO 4: recordar")
+        ids, textos, matriz = self._vetores(usuario)
+        if not ids:
+            return []
+        # consulta(), nao documentos(): o modelo do modulo 6 trata pergunta e passagem diferente.
+        notas = matriz @ self._embedder.consulta(consulta)
+        return [textos[i] for i in np.argsort(-notas)[:k] if notas[i] >= minimo]

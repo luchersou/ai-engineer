@@ -1,4 +1,4 @@
-"""Compara frases com as tres medidas. Precisa do TODO 1.
+"""Compara frases com as tres medidas.
 
 Uso: uv run python experimentos/1_similaridade.py
 """

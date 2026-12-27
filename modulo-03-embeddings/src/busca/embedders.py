@@ -18,7 +18,7 @@ class Embedder(Protocol):
 
 
 class EmbedderLocal:
-    """PRONTO. Roda na CPU, sem chave. Baixa cerca de 220 MB na primeira vez."""
+    """Roda na CPU, sem chave. Baixa cerca de 220 MB na primeira vez."""
 
     nome = "local"
     dimensoes = 384
@@ -54,16 +54,11 @@ class EmbedderOpenAI:
         self._cliente = cliente
 
     def documentos(self, textos: list[str]) -> np.ndarray:
-        """TODO 2: implemente.
-
-            r = self._cliente.embeddings.create(model=self.modelo, input=<lista de textos>)
-
-        - Mande a lista inteira em UMA chamada. Uma chamada por texto seria muito mais lenta.
-        - `r.data` e uma lista de itens com .index e .embedding. Ordene por .index antes de
-          montar a matriz: trocar a ordem ligaria vetores aos textos errados, sem dar erro.
-        - Devolva np.array(..., dtype=np.float32).
-        """
-        raise NotImplementedError("TODO 2: EmbedderOpenAI.documentos")
+        # A lista inteira em UMA chamada: uma por texto seria muito mais lento.
+        r = self._cliente.embeddings.create(model=self.modelo, input=textos)
+        # Ordem trocada ligaria vetores aos textos errados, sem dar erro nenhum.
+        itens = sorted(r.data, key=lambda item: item.index)
+        return np.array([item.embedding for item in itens], dtype=np.float32)
 
     def consulta(self, texto: str) -> np.ndarray:
         return self.documentos([texto])[0]

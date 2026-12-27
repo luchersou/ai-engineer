@@ -1,4 +1,4 @@
-"""TODO 2: checar_vazamento."""
+"""checar_vazamento."""
 
 import pytest
 from falsos import pergunta

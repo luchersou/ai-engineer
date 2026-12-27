@@ -1,4 +1,4 @@
-"""A infraestrutura do RAG na AWS, em CDK (Python). TODO 5 (permissoes) e TODO 6 (custo).
+"""A infraestrutura do RAG na AWS, em CDK (Python).
 
     Internet -> API Gateway (HTTP API) -> Lambda (rag_aws.handler) -> Bedrock
                                               \\-> S3 (indice/rag.npz)
@@ -23,7 +23,7 @@ PREFIXOS_PERFIL = ("us.", "eu.", "apac.", "global.")  # perfis de inferencia ent
 
 
 def arns_do_modelo(modelo: str, regiao: str, conta: str) -> list[str]:
-    """PRONTO. Os ARNs que o IAM precisa para chamar `modelo`.
+    """Os ARNs que o IAM precisa para chamar `modelo`.
 
     Modelo direto ("anthropic.claude-opus-5-5"): o ARN do foundation model na regiao.
     Perfil de inferencia ("us.anthropic.claude-opus-5-5"): o ARN do perfil na sua conta, mais o
@@ -98,39 +98,47 @@ class PilhaRag(Stack):
         CfnOutput(self, "Bucket", value=self.bucket.bucket_name)
 
     def permissoes(self, modelo: str, embedder: str, gerador: str) -> None:
-        """TODO 5: o minimo que a Lambda precisa, e nada mais.
+        """O minimo que a Lambda precisa, e nada mais.
 
-          - S3: so LER, e so o prefixo do indice: self.bucket.grant_read(self.funcao, "indice/*").
-            (grant_read_write, ou s3:* em "*", funcionaria igual... ate alguem achar uma injecao
-            no RAG que faca a Lambda apagar ou trocar o indice.)
-          - Bedrock: se gerador == "bedrock" ou embedder == "titan", UMA PolicyStatement com
-            actions=["bedrock:InvokeModel"] e resources = so os ARNs dos modelos usados:
-              gerador bedrock -> arns_do_modelo(modelo, self.region, self.account)
-              embedder titan  -> arns_do_modelo(MODELO_EMBEDDING, self.region, self.account)
-            Adicione com self.funcao.add_to_role_policy(iam.PolicyStatement(...)).
-            (A Converse API usa a permissao bedrock:InvokeModel.)
-          - Com eco + palavras, nenhuma permissao de Bedrock: a Lambda nem consegue chamar.
+        s3:* em "*" funcionaria igual... ate alguem achar uma injecao no RAG que faca a Lambda apagar
+        ou trocar o indice. O que a role nao permite, nenhum prompt consegue.
         """
-        raise NotImplementedError("TODO 5: permissoes minimas")
+        self.bucket.grant_read(self.funcao, "indice/*")
+
+        recursos = []
+        if gerador == "bedrock":
+            recursos += arns_do_modelo(modelo, self.region, self.account)
+        if embedder == "titan":
+            recursos += arns_do_modelo(MODELO_EMBEDDING, self.region, self.account)
+        if recursos:  # com eco + palavras, a Lambda nem consegue chamar o Bedrock
+            self.funcao.add_to_role_policy(iam.PolicyStatement(
+                actions=["bedrock:InvokeModel"],  # a Converse API usa esta mesma permissao
+                resources=recursos,
+            ))
 
     def protecoes_de_custo(self, email_alerta: str | None, limite_dolares: float) -> None:
-        """TODO 6: o que impede uma conta de estudo de virar uma fatura.
-
-          - O estagio "$default" da API, com limite de taxa:
-              self.api.add_stage("Padrao", stage_name="$default", auto_deploy=True,
-                                 throttle=apigw.ThrottleSettings(rate_limit=2, burst_limit=5))
-            Uma URL publica sem limite e um convite: alguem acha, e cada requisicao chama o Bedrock.
-            Acima do limite, o API Gateway responde 429 sozinho, sem acordar a Lambda.
-          - Se email_alerta: um orcamento mensal (budgets.CfnBudget) de `limite_dolares`, que manda
-            e-mail quando o gasto REAL passa de 80% do limite:
-              budget=budgets.CfnBudget.BudgetDataProperty(
-                  budget_type="COST", time_unit="MONTHLY",
-                  budget_limit=budgets.CfnBudget.SpendProperty(amount=limite_dolares, unit="USD"))
-              notifications_with_subscribers=[budgets.CfnBudget.NotificationWithSubscribersProperty(
-                  notification=budgets.CfnBudget.NotificationProperty(
-                      notification_type="ACTUAL", comparison_operator="GREATER_THAN",
-                      threshold=80, threshold_type="PERCENTAGE"),
-                  subscribers=[budgets.CfnBudget.SubscriberProperty(subscription_type="EMAIL", address=email_alerta)])]
-            O orcamento AVISA, nao bloqueia: quem para o gasto e voce (cdk destroy).
-        """
-        raise NotImplementedError("TODO 6: protecoes de custo")
+        """O que impede uma conta de estudo de virar uma fatura."""
+        # Uma URL publica sem limite e um convite: alguem acha, e cada requisicao chama o Bedrock. Acima
+        # do limite, o API Gateway responde 429 sozinho, sem acordar a Lambda.
+        self.api.add_stage(
+            "Padrao", stage_name="$default", auto_deploy=True,
+            throttle=apigw.ThrottleSettings(rate_limit=2, burst_limit=5),
+        )
+        if not email_alerta:
+            return
+        # O orcamento AVISA, nao bloqueia: quem para o gasto e o `cdk destroy`.
+        orcamento = budgets.CfnBudget
+        budgets.CfnBudget(
+            self, "Orcamento",
+            budget=orcamento.BudgetDataProperty(
+                budget_type="COST", time_unit="MONTHLY",
+                budget_limit=orcamento.SpendProperty(amount=limite_dolares, unit="USD"),
+            ),
+            notifications_with_subscribers=[orcamento.NotificationWithSubscribersProperty(
+                notification=orcamento.NotificationProperty(
+                    notification_type="ACTUAL", comparison_operator="GREATER_THAN",
+                    threshold=80, threshold_type="PERCENTAGE",
+                ),
+                subscribers=[orcamento.SubscriberProperty(subscription_type="EMAIL", address=email_alerta)],
+            )],
+        )

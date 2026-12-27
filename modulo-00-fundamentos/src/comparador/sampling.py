@@ -23,9 +23,14 @@ def softmax(logits: dict[str, float], temperature: float = 1.0) -> dict[str, flo
 def aplicar_top_p(probs: dict[str, float], top_p: float) -> dict[str, float]:
     """Mantem so o menor grupo de tokens mais provaveis cuja soma alcanca top_p.
 
-    TODO 5: implemente.
-      1. Ordene do mais para o menos provavel.
-      2. Va acumulando ate a soma ser >= top_p. O token que cruza o limite ENTRA.
-      3. Descarte o resto e renormalize, para as probabilidades somarem 1 de novo.
+    O token que cruza o limite ENTRA: sem isso, um top_p pequeno deixaria a lista vazia.
     """
-    raise NotImplementedError("TODO 5: aplicar_top_p")
+    escolhidos: dict[str, float] = {}
+    soma = 0.0
+    for token, p in sorted(probs.items(), key=lambda item: item[1], reverse=True):
+        escolhidos[token] = p
+        soma += p
+        if soma >= top_p:
+            break
+    # Renormaliza: o que sobrou precisa somar 1 de novo para poder ser sorteado.
+    return {token: p / soma for token, p in escolhidos.items()}

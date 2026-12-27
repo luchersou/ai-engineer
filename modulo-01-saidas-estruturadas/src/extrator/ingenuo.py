@@ -1,4 +1,4 @@
-"""Abordagem 1, PRONTA: pedir JSON por favor e torcer.
+"""Abordagem 1: pedir JSON por favor e torcer.
 
 Funciona quase sempre, e esse e o problema: o "quase" aparece em producao.
 O modelo pode embrulhar o JSON em ```json, escrever "Claro! Aqui esta:" ou errar um campo.

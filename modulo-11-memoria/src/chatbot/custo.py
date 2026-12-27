@@ -1,4 +1,4 @@
-"""Quanto custou cada resposta, separando o que veio do cache. PRONTO.
+"""Quanto custou cada resposta, separando o que veio do cache.
 
 Precos levantados em 2026-12-18, por 1 milhao de tokens. Confira antes de confiar:
 https://platform.claude.com/docs/en/about-claude/pricing

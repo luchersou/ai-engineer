@@ -27,10 +27,14 @@ class Vaga(BaseModel):
 
     @model_validator(mode="after")
     def validar_faixa_salarial(self) -> "Vaga":
-        """TODO 1: levante ValueError se salario_min for maior que salario_max.
+        """Regra de SENTIDO: compara dois campos, o que o JSON Schema nao expressa.
 
-        - So compare quando os dois existirem (qualquer um pode ser None).
-        - Escreva uma mensagem clara, com os dois valores: no TODO 4 quem vai ler
-          essa mensagem e o proprio modelo, para se corrigir.
+        A mensagem leva os dois valores porque quem a le no retry e o proprio modelo.
         """
+        if self.salario_min is not None and self.salario_max is not None \
+                and self.salario_min > self.salario_max:
+            raise ValueError(
+                f"salario_min ({self.salario_min:.0f}) nao pode ser maior que "
+                f"salario_max ({self.salario_max:.0f})"
+            )
         return self

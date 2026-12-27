@@ -68,8 +68,6 @@ def main() -> None:
     args = parser.parse_args()
     try:
         executar(args)
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}\nPara usar a busca do modulo 5: --config modulo5 --so-busca")
     except (SemResposta, anthropic.APIError) as erro:
         sys.exit(f"{type(erro).__name__}: {erro}")
     except TypeError as erro:

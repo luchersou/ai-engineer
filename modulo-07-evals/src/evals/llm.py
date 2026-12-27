@@ -1,4 +1,4 @@
-"""Chamada ao juiz e medicao de custo. PRONTO."""
+"""Chamada ao juiz e medicao de custo."""
 
 import json
 import os

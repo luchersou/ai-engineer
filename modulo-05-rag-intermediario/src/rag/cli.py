@@ -84,8 +84,6 @@ def main() -> None:
         executar(args)
     except (EOFError, KeyboardInterrupt):
         pass
-    except NotImplementedError as erro:
-        sys.exit(f"Ainda falta implementar: {erro}\nPara usar a busca do modulo 4: --baseline")
     except (SemResposta, anthropic.APIError) as erro:
         sys.exit(f"{type(erro).__name__}: {erro}")
     except TypeError as erro:

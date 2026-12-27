@@ -1,4 +1,4 @@
-"""Ja passa: cobre o que veio implementado."""
+"""A base: calculadora, clima e definicoes das tools."""
 
 import pytest
 

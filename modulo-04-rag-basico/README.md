@@ -29,15 +29,12 @@ Por que não mandar todos os documentos na pergunta? Com poucos, pode mandar, e 
 
 ## O que foi feito
 
-| Arquivo | Etapa | Estado |
-|---|---|---|
-| `leitores.py` | PDF, Markdown e HTML para texto | Pronto |
-| `chunking.py` | Corte fixo, com sobreposição | **TODO 1** |
-| `chunking.py` | Corte recursivo | **TODO 2** |
-| `embedder.py`, `armazem.py` | Embedding local, gravar e buscar no pgvector | Pronto (contém uma solução do TODO 4 do módulo 3) |
-| `geracao.py` | Montar o prompt com as fontes | **TODO 3** |
-| `geracao.py` | Conferir as citações | **TODO 4** |
-| `geracao.py` | Juntar tudo | **TODO 5** |
+| Arquivo | Etapa |
+|---|---|
+| [leitores.py](src/rag/leitores.py) | PDF, Markdown e HTML para texto |
+| [chunking.py](src/rag/chunking.py) | Corte por página, fixo com sobreposição e recursivo |
+| [embedder.py](src/rag/embedder.py), [armazem.py](src/rag/armazem.py) | Embedding local; gravar e buscar no pgvector |
+| [geracao.py](src/rag/geracao.py) | Montar o prompt com as fontes, gerar e conferir as citações |
 
 Por que assim:
 
@@ -54,10 +51,10 @@ Os documentos são de uma empresa fictícia, a Rota Norte. Para usar os seus, ap
 cd modulo-04-rag-basico
 uv sync
 docker compose up -d --wait    # com o Docker Desktop aberto
-uv run pytest                  # vermelho = TODO
+uv run pytest
 ```
 
-Já funciona, sem chave e antes dos TODOs:
+Sem chave:
 
 ```bash
 uv run rag ler documentos                          # o texto que sai dos leitores
@@ -65,7 +62,7 @@ uv run rag indexar documentos --chunker pagina
 uv run rag perguntar "quanto posso gastar com hotel?" --so-busca
 ```
 
-Depois dos TODOs, com credencial da Anthropic (veja o [README da raiz](../README.md#credenciais)):
+Com credencial da Anthropic (veja o [README da raiz](../README.md#credenciais)):
 
 ```bash
 uv run rag indexar documentos                      # recursivo é o padrão
@@ -78,7 +75,7 @@ Para gastar menos, use a variável `RAG_MODELO=claude-haiku-5-5`. Para desligar 
 
 ## O baseline
 
-`uv run python experimentos/1_chunking.py` mede o retrieval em 18 perguntas com gabarito, sem chave e sem Docker. Acerto@k é a fração de perguntas em que o trecho com a resposta está entre os k primeiros. Com uma solução dos TODOs, deu:
+`uv run python experimentos/1_chunking.py` mede o retrieval em 18 perguntas com gabarito, sem chave e sem Docker. Acerto@k é a fração de perguntas em que o trecho com a resposta está entre os k primeiros.
 
 | Chunking | Chunks | Acerto@1 | Acerto@4 | Texto enviado ao modelo |
 |---|---|---|---|---|
@@ -94,19 +91,28 @@ Leia com cuidado:
 - **Os 100% enganam.** Com 5 ou 6 chunks no total, pegar 4 é pegar quase a base inteira. Em uma base grande isso não acontece.
 - **Com 18 perguntas, cada uma vale quase 6 pontos.** 94% contra 89% é uma pergunta de diferença. Não dá para concluir que um chunking é melhor que o outro.
 
-## O que testar
+## Para revisar
 
-1. Rode `rag ler documentos` e compare o PDF com o HTML. O que se perdeu no PDF? Os títulos ainda parecem títulos?
-2. Rode o experimento 1 com `--erros`. Por que "A empresa ajuda a pagar creche?" falha, se a palavra "creche" está no documento? Que tipo de busca acharia?
-3. No recursivo 200, uma resposta aparece como "cortada ao meio". Como isso acontece, se o corte é entre frases?
-4. Indexe com `--chunker pagina` e depois com o padrão, e compare o `--so-busca` da mesma pergunta.
-5. Pergunte algo fora dos documentos, como "qual a capital da França?". O modelo respeita a regra de só usar as fontes?
-6. No chat, pergunte "qual o limite para hotel em São Paulo?" e depois "e em Recife?". O que a busca encontra na segunda?
-7. Mude `-k` para 1 e para 10. O que acontece com a resposta e com os tokens?
-8. Compare suas citações `[1]` com as nativas do experimento 2. Qual mostra o texto exato? Qual funcionaria com outro provedor?
+A busca foi medida aqui. O que depende do modelo está marcado.
 
-## Perguntas para fechar
+**O que se perde na leitura do PDF?** A estrutura. No HTML, "Saúde" é um `<h2>`; no PDF, "3. Hospedagem" é só uma linha igual às outras, e o texto vem quebrado no meio das frases. O corte não tem como saber que ali começa outro assunto. O módulo 5 recupera os títulos.
 
-- Uma resposta veio errada. Em que ordem você investiga?
-- O modelo citou [2], e a fonte 2 existe. Isso prova que a afirmação está certa?
-- Um documento foi atualizado. O que precisa ser refeito no índice?
+**Por que "A empresa ajuda a pagar creche?" falha, se a palavra está no documento?** O trecho certo fica na 13ª posição. Ele junta licença-maternidade, licença-paternidade e auxílio-creche, e o vetor é a média dos três. Uma busca por palavras acharia "creche" na hora: é o BM25 do módulo 5. Mesmo ele não resolve sozinho, e lá é o reranker que fecha essa pergunta.
+
+**Como o recursivo 200 corta uma resposta ao meio, se ele corta entre frases?** A pergunta é o limite de hotel em São Paulo. "Em São Paulo, Rio de Janeiro e Brasília, a empresa paga até" fica num trecho e "R$ 480 por noite" no outro, porque o PDF tem quebras de linha no meio da frase, e o corte aceita a linha antes da frase. Tamanho pequeno mais texto sujo.
+
+**Página inteira ou recursivo, na mesma pergunta?** Em "quanto posso gastar com hotel?", os dois acham em primeiro. A página tira 0,51 e entrega 1035 caracteres, metade sobre alimentação. O recursivo tira 0,64 e entrega 322, só sobre hospedagem. Trecho menor, vetor mais nítido e menos texto pago.
+
+**"Qual a capital da França?"** A busca devolve hospedagem com 0,20: ela sempre devolve alguma coisa. Quem segura é a regra do prompt ("se não estiver nas fontes, diga que não encontrou"). (Resposta do modelo: não medida.)
+
+**"Qual o limite para hotel em São Paulo?" e depois "e em Recife?"** Na segunda, o primeiro trecho é sobre viagens internacionais e passagens (0,26), e o de hospedagem vem em segundo, por sorte (0,24). A busca só viu "e em Recife?". O módulo 5 reescreve a pergunta antes de buscar.
+
+**`-k` 1 ou 10?** Com 1, qualquer erro de ordem vira resposta errada: o acerto@1 é 78%, contra 94% com 4. Com 10, metade da base vai junto, você paga por ela e o modelo tem mais onde se confundir.
+
+**`[1]` no texto ou citações nativas?** As nativas ([2_citacoes_nativas.py](experimentos/2_citacoes_nativas.py)) devolvem o trecho exato, extraído pela API, e não inventam fonte. O `[1]` funciona com qualquer provedor, e por isso `geracao.py` confere se cada número existe.
+
+## Ideias para guardar
+
+- **Resposta errada? Investigue nesta ordem:** o fato está no documento? Sobreviveu à leitura e ao corte? A busca trouxe (`--so-busca`)? Só então olhe o prompt e o modelo.
+- **A fonte [2] existir não prova a afirmação.** Prova que o número é válido. Conferir se o texto sustenta a frase é fidelidade: Self-RAG no módulo 6, métrica no 7.
+- **Documento atualizado:** apague os trechos dele e reindexe o arquivo. Aqui tudo é refeito numa transação, porque são 20 trechos. Com milhares, guarde um hash por arquivo e refaça só o que mudou.

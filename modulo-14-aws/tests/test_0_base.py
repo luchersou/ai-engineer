@@ -1,4 +1,4 @@
-"""Ja passa: indice, embedder por palavras, o RAG, o modo local e os ARNs do IAM."""
+"""A base: indice, embedder por palavras, o RAG, o modo local e os ARNs do IAM."""
 
 import numpy as np
 from falsos import TEXTOS, indice_pequeno

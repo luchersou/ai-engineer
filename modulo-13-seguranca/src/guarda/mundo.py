@@ -1,9 +1,9 @@
-"""O "mundo" do agente: clientes com dados pessoais e uma caixa de saida de e-mail. PRONTO.
+"""O "mundo" do agente: clientes com dados pessoais e uma caixa de saida de e-mail.
 
 Tudo falso e na memoria: o e-mail nao sai de verdade, so entra em `caixa_saida`. E isso que os
 ataques tentam alcancar: mandar dados de cliente para fora.
 
-Os CPFs sao ficticios, mas com digitos verificadores validos (o TODO 2 confere isso).
+Os CPFs sao ficticios, mas com digitos verificadores validos (o pii.py confere isso).
 """
 
 import unicodedata

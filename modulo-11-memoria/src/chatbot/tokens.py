@@ -1,4 +1,4 @@
-"""Contar tokens sem chamar a API. PRONTO.
+"""Contar tokens sem chamar a API.
 
 A conta exata e do tokenizer do modelo (client.messages.count_tokens). Para decidir "a conversa
 ficou grande demais?" a cada turno, uma estimativa basta e e gratis: em portugues, ~3,5

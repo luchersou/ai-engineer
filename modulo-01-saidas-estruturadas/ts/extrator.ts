@@ -1,5 +1,4 @@
-// O mesmo extrator com Zod, PRONTO, para comparar com a versao Pydantic.
-// Atencao: ele mostra uma solucao do TODO 1 (faixa salarial). Tente o seu antes.
+// O mesmo extrator com Zod, para comparar com a versao Pydantic.
 //
 // Uso: npm run extrair -- ../exemplos/1-facil.txt
 import { readFile } from "node:fs/promises";

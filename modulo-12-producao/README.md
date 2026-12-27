@@ -21,7 +21,7 @@ Este módulo põe o RAG do módulo 6 atrás de uma API e em volta dele o que pro
 | **Trace** | "Onde foi o tempo *desta* requisição?" | `POST /perguntar` → `rag.buscar` 17 s → `rag.gerar` 1,4 s | médio: um registro por span |
 | **Log** | "O que aconteceu, em texto?" | a exceção com stack trace | varia |
 
-Começa-se pela métrica ("o p95 subiu"), desce-se para o trace ("é a busca, não o modelo") e, se for erro, termina-se no log. Neste módulo isso aconteceu de verdade (veja "O que testar", item 5).
+Começa-se pela métrica ("o p95 subiu"), desce-se para o trace ("é a busca, não o modelo") e, se for erro, termina-se no log. Neste módulo isso aconteceu de verdade (veja "Onde está o tempo", em "Para revisar").
 
 **Cardinalidade** é o cuidado nº 1 das métricas: cada combinação de valores de label vira uma série guardada para sempre. `rota="/perguntar"` são 2 séries. Com `rota=<url crua>`, cada scanner que testa `/wp-admin` cria uma série nova, e com `pergunta=<texto>` o Prometheus morre. Por isso o middleware em [api.py](src/producao/api.py) usa a rota **declarada**, e as perguntas só aparecem nos traces.
 
@@ -56,7 +56,7 @@ Os atributos `gen_ai.*` seguem a convenção semântica de GenAI do OpenTelemetr
 
 ### Cache de prompt × cache semântico
 
-| | Cache de prompt (módulo 11) | Cache semântico (TODO 1) |
+| | Cache de prompt (módulo 11) | Cache semântico |
 |---|---|---|
 | Onde | no servidor da Anthropic | no seu processo |
 | Chave | prefixo **idêntico**, byte a byte | pergunta **parecida** (cosseno ≥ limiar) |
@@ -64,7 +64,16 @@ Os atributos `gen_ai.*` seguem a convenção semântica de GenAI do OpenTelemetr
 | Risco | nenhum: a resposta é gerada de novo | responder a pergunta errada |
 | Validade | 5 min sem uso | a que você der (`validade`, 1 h aqui) |
 
-O risco é real. "Qual o ramal do suporte?" e "Qual o ramal do plantão da Atlas?" são parecidas e têm respostas diferentes. Com o embedding do módulo 6, reformulações da *mesma* pergunta ficaram entre 0,73 e 0,83, e perguntas diferentes do mesmo assunto chegaram a 0,56. Não existe um limiar que separe as duas coisas sempre: 0,95 quase só pega repetição; 0,8 pega reformulação e começa a errar. Em produção, cache semântico costuma vir com escopo (por documento, por cliente) e com validade curta.
+O risco é real. Similaridades medidas com o embedding do módulo 6:
+
+| Par | Cosseno | Mesma pergunta? |
+|---|---|---|
+| "prazo de entrega para a Farmácias Vida?" / "em quantos dias a Farmácias Vida recebe a entrega?" | 0,85 | sim |
+| "posso levar acompanhante?" / "não posso levar acompanhante?" | 0,89 | não |
+| "o que é o RN-5204?" / "o que é o RN-5201?" | 0,97 | **não** |
+| "multa do contrato 2024-017?" / "multa do contrato 2024-022?" | 0,99 | **não** |
+
+Nenhum limiar separa as duas coisas: os pares mais parecidos são justamente os que têm respostas diferentes. Por isso [cache_semantico.py](src/producao/cache_semantico.py) compara os números à parte, e exatos. O limiar de 0,95 cuida do resto e quase só pega repetição. Em produção, cache semântico costuma vir também com escopo (por documento, por cliente) e com validade curta.
 
 Duas regras de [servico.py](src/producao/servico.py): só se guarda resposta **inteira** (o cliente que desconecta no meio não deixa meia resposta no cache) e só resposta de verdade (o "não sei" sem trechos não entra).
 
@@ -112,30 +121,21 @@ data: {"provedor": "eco", "modelo": "eco", "entrada": 474, "saida": 53, "cache":
 
 ```
 src/producao/
-  provedores.py       Claude, Ollama e "eco" com a mesma cara (Texto, Uso, ErroProvedor); TODO 3
-  cache_semantico.py  guarda pergunta → resposta, acha a parecida; TODO 1
-  limite.py           balde de fichas por cliente; TODO 2
-  metricas.py         contadores e histogramas do Prometheus; TODO 4
+  provedores.py       Claude, Ollama e "eco" com a mesma cara (Texto, Uso, ErroProvedor), e o fallback
+  cache_semantico.py  guarda pergunta → resposta, acha a parecida
+  limite.py           balde de fichas por cliente
+  metricas.py         contadores e histogramas do Prometheus
   custo.py            US$ por modelo
   rastreio.py         OpenTelemetry → Jaeger (ou descarta, sem endpoint)
-  servico.py          cache → busca → geração com fallback, soltando eventos; TODO 5 (spans)
-  sse.py              eventos do serviço → Server-Sent Events; TODO 6
+  servico.py          cache → busca → geração com fallback, soltando eventos e spans
+  sse.py              eventos do serviço → Server-Sent Events
   api.py              FastAPI: /perguntar, /perguntar/stream, /metrics, /saude
 experimentos/carga.py vários clientes ao mesmo tempo, para encher o painel
 infra/                Prometheus, e o Grafana já com fontes de dados e painel
 Dockerfile, docker-compose.yml
 ```
 
-| TODO | Arquivo | O que fazer | Testes |
-|---|---|---|---|
-| 1 | [cache_semantico.py](src/producao/cache_semantico.py) | `buscar`: tira as vencidas, acha a mais parecida, só devolve acima do limiar | [test_1_cache.py](tests/test_1_cache.py) |
-| 2 | [limite.py](src/producao/limite.py) | `tentar`: balde de fichas por cliente; recusa não consome | [test_2_limite.py](tests/test_2_limite.py) |
-| 3 | [provedores.py](src/producao/provedores.py) | `gerar_com_fallback`: próximo provedor só antes do primeiro texto | [test_3_fallback.py](tests/test_3_fallback.py) |
-| 4 | [metricas.py](src/producao/metricas.py) | `registrar_resposta`: tokens, custo e tempo até o primeiro token | [test_4_metricas.py](tests/test_4_metricas.py) |
-| 5 | [servico.py](src/producao/servico.py) | spans `rag.responder` → `rag.buscar`, `rag.gerar`, com atributos, eventos e erro | [test_5_spans.py](tests/test_5_spans.py) |
-| 6 | [sse.py](src/producao/sse.py) | formato SSE e erros que viram evento | [test_6_sse.py](tests/test_6_sse.py) |
-
-Faça na ordem: os testes de API dos TODOs 2 a 6 passam por `/perguntar`, que usa o cache (TODO 1), o fallback (TODO 3) e as métricas (TODO 4). O TODO 5 é o único em que o código já funciona: ele está lá sem spans, e você os acrescenta.
+Cada peça tem o seu arquivo de teste ([tests/](tests/)), e é um bom roteiro de leitura: cache, limite, fallback, métricas, spans, SSE.
 
 Decisões:
 
@@ -143,6 +143,8 @@ Decisões:
 - **Provedor "eco".** Responde copiando o primeiro trecho achado, palavra por palavra. Assim a stack inteira roda sem chave e sem custo, e `eco:instavel` falha 30% das vezes, para o fallback aparecer no painel.
 - **Cada `Metricas` com seu próprio registro.** O registro global do `prometheus_client` reclama de métrica duplicada quando cada teste cria uma app nova.
 - **O contexto de trace passa como argumento** (`responder` → `_responder(pergunta, pai)`). O corpo do gerador só roda quando o `StreamingResponse` pede o primeiro item, em outra thread, onde o span HTTP não é mais o "atual".
+- **Os números da pergunta são comparados exatos no cache.** Embedding não distingue RN-5204 de RN-5201.
+- **O balde tem uma trava.** O FastAPI roda rotas comuns em várias threads, e ler e descontar a ficha são dois passos.
 - **Latência medida até o último pedaço.** Num stream, o tempo até o cabeçalho HTTP é quase zero e não diz nada.
 - **Modelos de embedding num volume** (`../.cache`), não na imagem: são centenas de MB que os módulos 3 a 6 já baixaram.
 
@@ -153,7 +155,7 @@ Decisões:
 ```bash
 cd modulo-12-producao
 uv sync
-uv run pytest                 # 10 passam já; os de TODO falham até você fazer
+uv run pytest
 uv run pytest tests/test_1_cache.py -v
 ```
 
@@ -172,7 +174,7 @@ uv run python experimentos/carga.py   # 60 s de carga
 - Jaeger: http://localhost:16686, serviço `rag-producao`
 - API: `curl -N -X POST localhost:8000/perguntar/stream -H 'Content-Type: application/json' -d '{"pergunta":"Qual o ramal do suporte de TI?"}'`
 
-`/perguntar` só responde depois dos TODOs 1, 3 e 4, e `/perguntar/stream` depois do 6 também. Os traces de `rag.*` aparecem com o 5. Para comparar com outros provedores:
+Para comparar com outros provedores:
 
 ```bash
 # Claude de verdade, com o eco como reserva (ANTHROPIC_API_KEY no ambiente)
@@ -186,12 +188,20 @@ docker compose down                    # no fim
 
 Sem Docker, a API sozinha: `PROVEDORES=eco:instavel,eco:eco uv run api` (porta 8000, sem traces).
 
-## O que testar
+## Para revisar
 
-1. **Fallback no painel.** Com a carga rodando, o painel "Fallbacks por provedor" mostra `eco:instavel` falhando. Abra um trace com `rag.gerar` no Jaeger e veja o evento `fallback` com o motivo. A pessoa recebeu a resposta normalmente.
-2. **Desconexão.** `curl -N ... | head -c 300` corta o stream no meio. Mande a mesma pergunta de novo: não vem do cache (`"cache": false`), porque meia resposta não é guardada. No Jaeger, o trace cortado tem todos os spans fechados.
-3. **Limiar do cache.** Suba com `CACHE_LIMIAR=0.8` e rode a carga de novo. A taxa de acerto sobe, porque as reformulações passam a acertar. Agora pergunte "Qual o prazo de entrega para a Farmácias Vida?" e depois "Qual o prazo de entrega do Mercados Boa Praça?". A segunda recebeu a resposta da primeira?
-4. **429.** O cliente "afobado" da carga leva `429`. Tente `LIMITE_RAJADA=1` e veja os educados também sendo barrados. O `Retry-After` faz sentido com `LIMITE_POR_SEGUNDO`?
-5. **Onde está o tempo.** Na verificação deste módulo, com a carga rodando, o p95 de latência passou de 20 s, com o provedor eco, que responde em ~1 s. O Jaeger mostrou o porquê: `rag.buscar` (embedding + reranker no CPU) com mediana de 17 s, contra 1,4 s de `rag.gerar`. Sozinha, a mesma busca leva ~5 s: o resto era fila, 5 clientes disputando o CPU. Repita e confira na sua máquina. O que você mudaria primeiro: tirar o reranker, limitar quantas buscas rodam ao mesmo tempo, ou cachear?
-6. **Custo real.** Com `anthropic:claude-opus-5-5`, compare o painel "Ritmo de gasto" com o mesmo tráfego no `claude-haiku-5-5`. Quantas perguntas por dólar em cada um? E quanto o cache semântico economizou?
-7. **Cardinalidade.** `curl localhost:8000/qualquer-coisa-$RANDOM` várias vezes e depois `curl localhost:8000/metrics | grep rag_requisicoes`. Quantas séries novas apareceram?
+A API foi exercitada aqui com o provedor eco, sem Docker. O painel e os traces vêm da verificação com a stack inteira, feita quando o módulo foi montado. Nada foi medido com o Claude.
+
+**A pessoa percebe o fallback?** Não, se a falha vier antes do primeiro texto. No Jaeger, o span `rag.gerar` ganha um evento `fallback` com o motivo; no painel, sobe "Fallbacks por provedor". Uma queda silenciosa é boa para quem pergunta e ruim para quem opera, por isso ela tem que aparecer em algum lugar.
+
+**Quem desconecta no meio deixa meia resposta no cache?** Não. Um `curl` cortado em 300 bytes, seguido da mesma pergunta, recebeu a resposta inteira, gerada de novo. O span também fecha: o gerador é encerrado, e o `finally` roda.
+
+**Com `CACHE_LIMIAR=0.8`, uma empresa recebe a resposta da outra?** Neste par, não. "Qual o prazo de entrega para a Farmácias Vida?" e "...do Mercados Boa Praça?" têm cosseno 0,69 e receberam respostas diferentes. Mas "posso" e "não posso levar acompanhante?" têm 0,89, e com 0,8 a segunda receberia a resposta da primeira.
+
+**O `Retry-After` faz sentido?** Com 0,5 ficha por segundo, uma ficha leva 2 s para voltar, e é isso que ele diz. Com `LIMITE_RAJADA=1`, qualquer pessoa que faça duas perguntas seguidas é barrada: a rajada existe para o uso normal, não para o abuso.
+
+**Onde está o tempo.** Com a carga rodando, o p95 passou de 20 s, com um provedor que responde em ~1 s. O Jaeger mostrou o porquê: `rag.buscar` (embedding e reranker em CPU) com mediana de 17 s, contra 1,4 s de `rag.gerar`. Sozinha, a mesma busca leva ~5 s; o resto era fila, 5 clientes disputando a CPU. A primeira mudança seria limitar quantas buscas rodam ao mesmo tempo, porque hoje todas ficam lentas juntas. Depois, tirar o reranker da CPU (GPU ou API). Cachear só ajuda quem repete.
+
+**Uma URL inventada cria série nova?** Não. Cinco `curl` em endereços sorteados viraram uma série só: `rag_requisicoes_total{rota="outra",status="404"} 5.0`.
+
+**Quanto custa por pergunta?** O painel "Ritmo de gasto" soma tokens × preço, com o cache semântico contando zero. Pela tabela de preços, o Haiku 5.5 sai 40 vezes mais barato que o Opus 5.5 na entrada e na saída. Se a qualidade aguenta, quem responde é o módulo 7.

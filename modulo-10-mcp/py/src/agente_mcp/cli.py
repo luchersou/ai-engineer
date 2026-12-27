@@ -1,4 +1,4 @@
-"""O agente da Rota Norte usando o servidor MCP. PRONTO.
+"""O agente da Rota Norte usando o servidor MCP.
 
     uv run agente-mcp "RN-6305 travou meu pedido. Abra um chamado para a equipe certa."
     uv run agente-mcp --http "Quem atende a Autopecas Sul?"     # servidor http ja rodando

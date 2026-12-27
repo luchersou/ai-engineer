@@ -1,4 +1,4 @@
-"""A interface de modelo do assistente, e o Claude de verdade atras dela. PRONTO.
+"""A interface de modelo do assistente, e o Claude de verdade atras dela.
 
 Um Modelo recebe (system, mensagens, ferramentas) no formato da API da Anthropic e devolve uma
 Resposta: texto final OU chamadas de ferramenta. Os modelos simulados (simulados.py) tem a mesma

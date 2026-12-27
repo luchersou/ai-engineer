@@ -1,4 +1,4 @@
-"""Ja passa: provedores, custo e o esqueleto da API."""
+"""A base: provedores, custo e o esqueleto da API."""
 
 from types import SimpleNamespace as NS
 

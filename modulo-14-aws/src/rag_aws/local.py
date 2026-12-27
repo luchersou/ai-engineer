@@ -1,4 +1,4 @@
-"""A Lambda na sua maquina, atras de um servidor HTTP minimo que imita o API Gateway. PRONTO.
+"""A Lambda na sua maquina, atras de um servidor HTTP minimo que imita o API Gateway.
 
     uv run indexar && uv run local                       eco + palavras, nada da AWS
     uv run indexar --embedder local && EMBEDDER=local INDICE=estado/indice-local.npz uv run local

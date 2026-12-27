@@ -17,15 +17,14 @@ def normalizar(v: np.ndarray) -> np.ndarray:
 def cosseno(a: np.ndarray, b: np.ndarray) -> float:
     """So a direcao conta: de -1 (oposto) a 1 (mesma direcao). Maior = mais parecido.
 
-    TODO 1a: produto escalar dividido pelo produto dos tamanhos (np.linalg.norm).
-    Se algum vetor for todo zero, devolva 0.0 em vez de dividir por zero.
+    E o produto escalar sem o efeito do tamanho dos vetores.
     """
-    raise NotImplementedError("TODO 1a: cosseno")
+    tamanhos = np.linalg.norm(a) * np.linalg.norm(b)
+    if tamanhos == 0:
+        return 0.0  # vetor todo zero nao tem direcao; sem isto, a divisao daria nan
+    return float(np.dot(a, b) / tamanhos)
 
 
 def distancia_euclidiana(a: np.ndarray, b: np.ndarray) -> float:
-    """Distancia em linha reta. Atencao: aqui MENOR = mais parecido.
-
-    TODO 1b: o tamanho do vetor diferenca (a - b).
-    """
-    raise NotImplementedError("TODO 1b: distancia_euclidiana")
+    """Distancia em linha reta: o tamanho do vetor diferenca. Aqui MENOR = mais parecido."""
+    return float(np.linalg.norm(a - b))

@@ -1,4 +1,4 @@
-"""Arquivo vira Markdown com titulos, mais metadados. PRONTO.
+"""Arquivo vira Markdown com titulos, mais metadados.
 
 Diferenca para o modulo 4: la o leitor jogava fora a estrutura. Aqui ela e recuperada,
 porque o chunking por estrutura depende dela.
